@@ -36,6 +36,70 @@ function ensureDir(dirPath: string) {
   }
 }
 
+function buildSeedAuditLogs(): AuditLog[] {
+  const entries: Omit<AuditLog, "checksum" | "prevChecksum">[] = [
+    {
+      id: "log-seed-001",
+      applicationId: "APP-2026-88192",
+      timestamp: "2026-11-20T10:15:00Z",
+      actorRole: "APPLICANT",
+      actorId: "usr_rahul_991",
+      actorName: "Rahul Sharma",
+      action: "APPLICATION_CREATED",
+      newStatus: "DRAFT",
+      details: { serviceType: "FRESH_NORMAL", bookletType: "36_PAGES" },
+      ipAddress: "192.168.1.45 (Simulated)",
+    },
+    {
+      id: "log-seed-002",
+      applicationId: "APP-2026-88192",
+      timestamp: "2026-11-20T10:30:00Z",
+      actorRole: "APPLICANT",
+      actorId: "usr_rahul_991",
+      actorName: "Rahul Sharma",
+      action: "CONSENT_GRANTED",
+      previousStatus: "DOCUMENTS_PENDING",
+      newStatus: "CONSENT_GRANTED",
+      details: { purpose: "Passport Assistance KYC", scopes: ["AADHAAR", "CLASS_X_CERTIFICATE"] },
+      ipAddress: "192.168.1.45 (Simulated)",
+    },
+    {
+      id: "log-seed-003",
+      applicationId: "APP-2026-88192",
+      timestamp: "2026-11-20T10:33:00Z",
+      actorRole: "SYSTEM",
+      actorId: "digilocker_sync_worker",
+      actorName: "DigiLocker Mock Sync",
+      action: "DOCUMENTS_PULLED",
+      previousStatus: "CONSENT_GRANTED",
+      newStatus: "DOCUMENTS_FETCHED",
+      details: { pulledDocuments: ["AADHAAR", "CLASS_X_CERTIFICATE"], verificationStatus: "VERIFIED" },
+      ipAddress: "127.0.0.1",
+    },
+    {
+      id: "log-seed-004",
+      applicationId: "APP-2026-88192",
+      timestamp: "2026-11-20T11:45:00Z",
+      actorRole: "APPLICANT",
+      actorId: "usr_rahul_991",
+      actorName: "Rahul Sharma",
+      action: "APPLICATION_SUBMITTED",
+      previousStatus: "DOCUMENTS_FETCHED",
+      newStatus: "SUBMITTED",
+      details: { declarationAcknowledged: true, bundleSize: 2 },
+      ipAddress: "192.168.1.45 (Simulated)",
+    },
+  ];
+
+  let prevChecksum = "0000000000000000000000000000000000000000000000000000000000000000";
+  return entries.map((e) => {
+    const checksum = computeAuditChecksum(prevChecksum, e.action, e.actorId, e.timestamp, e.details);
+    const full: AuditLog = { ...e, prevChecksum, checksum };
+    prevChecksum = checksum;
+    return full;
+  });
+}
+
 const INITIAL_DATA: DatabaseSchema = {
   applications: {
     "APP-2026-88192": {
@@ -183,67 +247,7 @@ const INITIAL_DATA: DatabaseSchema = {
       operatorReviews: [],
     },
   },
-  auditLogs: [
-    {
-      id: "log-seed-001",
-      applicationId: "APP-2026-88192",
-      timestamp: "2026-11-20T10:15:00Z",
-      actorRole: "APPLICANT",
-      actorId: "usr_rahul_991",
-      actorName: "Rahul Sharma",
-      action: "APPLICATION_CREATED",
-      newStatus: "DRAFT",
-      details: { serviceType: "FRESH_NORMAL", bookletType: "36_PAGES" },
-      ipAddress: "192.168.1.45 (Simulated)",
-      checksum: sha256("GENESIS-BLOCK-001-APP-88192"),
-      prevChecksum: "0000000000000000000000000000000000000000000000000000000000000000",
-    },
-    {
-      id: "log-seed-002",
-      applicationId: "APP-2026-88192",
-      timestamp: "2026-11-20T10:30:00Z",
-      actorRole: "APPLICANT",
-      actorId: "usr_rahul_991",
-      actorName: "Rahul Sharma",
-      action: "CONSENT_GRANTED",
-      previousStatus: "DOCUMENTS_PENDING",
-      newStatus: "CONSENT_GRANTED",
-      details: { purpose: "Passport Assistance KYC", scopes: ["AADHAAR", "CLASS_X_CERTIFICATE"] },
-      ipAddress: "192.168.1.45 (Simulated)",
-      checksum: sha256("LOG-002-CONSENT-GRANTED"),
-      prevChecksum: sha256("GENESIS-BLOCK-001-APP-88192"),
-    },
-    {
-      id: "log-seed-003",
-      applicationId: "APP-2026-88192",
-      timestamp: "2026-11-20T10:33:00Z",
-      actorRole: "SYSTEM",
-      actorId: "digilocker_sync_worker",
-      actorName: "DigiLocker Mock Sync",
-      action: "DOCUMENTS_PULLED",
-      previousStatus: "CONSENT_GRANTED",
-      newStatus: "DOCUMENTS_FETCHED",
-      details: { pulledDocuments: ["AADHAAR", "CLASS_X_CERTIFICATE"], verificationStatus: "VERIFIED" },
-      ipAddress: "127.0.0.1",
-      checksum: sha256("LOG-003-DOCUMENTS-PULLED"),
-      prevChecksum: sha256("LOG-002-CONSENT-GRANTED"),
-    },
-    {
-      id: "log-seed-004",
-      applicationId: "APP-2026-88192",
-      timestamp: "2026-11-20T11:45:00Z",
-      actorRole: "APPLICANT",
-      actorId: "usr_rahul_991",
-      actorName: "Rahul Sharma",
-      action: "APPLICATION_SUBMITTED",
-      previousStatus: "DOCUMENTS_FETCHED",
-      newStatus: "SUBMITTED",
-      details: { declarationAcknowledged: true, bundleSize: 2 },
-      ipAddress: "192.168.1.45 (Simulated)",
-      checksum: sha256("LOG-004-SUBMITTED"),
-      prevChecksum: sha256("LOG-003-DOCUMENTS-PULLED"),
-    },
-  ],
+  auditLogs: buildSeedAuditLogs(),
   notifications: [
     {
       id: "notif-001",
@@ -280,19 +284,26 @@ class MemoryStore {
       ensureDir(DATA_DIR);
       if (fs.existsSync(STORE_FILE)) {
         const raw = fs.readFileSync(STORE_FILE, "utf-8");
-        return JSON.parse(raw);
+        const parsed: DatabaseSchema = JSON.parse(raw);
+        if (this.verifyAuditChain(parsed.auditLogs).isChainIntact) {
+          return parsed;
+        }
+        console.warn("Existing store.json had legacy seed checksums; upgrading to verified seed.");
       }
       if (fs.existsSync(BUNDLED_SEED_FILE)) {
         const raw = fs.readFileSync(BUNDLED_SEED_FILE, "utf-8");
-        const parsed = JSON.parse(raw);
-        this.saveData(parsed);
-        return parsed;
+        const parsed: DatabaseSchema = JSON.parse(raw);
+        if (this.verifyAuditChain(parsed.auditLogs).isChainIntact) {
+          this.saveData(parsed);
+          return parsed;
+        }
       }
     } catch (err) {
       console.warn("Failed to read store.json, falling back to seed initial data:", err);
     }
-    this.saveData(INITIAL_DATA);
-    return JSON.parse(JSON.stringify(INITIAL_DATA));
+    const fresh = JSON.parse(JSON.stringify(INITIAL_DATA));
+    this.saveData(fresh);
+    return fresh;
   }
 
   private saveData(data: DatabaseSchema) {
@@ -374,14 +385,36 @@ class MemoryStore {
     app.status = toStatus;
     app.updatedAt = now;
 
-    if (toStatus === "SUBMITTED" && !app.submittedAt) {
-      app.submittedAt = now;
+    if (toStatus === "SUBMITTED") {
+      if (!app.submittedAt) {
+        app.submittedAt = now;
+      }
       this.createNotification({
         applicationId: id,
         channel: "SMS_SIMULATED",
         recipient: app.profile.phone,
-        title: "Application Submitted",
-        message: `Your passport assistance application ${id} has been submitted and is under queue for operator verification.`,
+        title: prevStatus === "ADDITIONAL_INFO_REQUESTED" ? "Application Resubmitted" : "Application Submitted",
+        message: `Your passport assistance application ${id} has been ${prevStatus === "ADDITIONAL_INFO_REQUESTED" ? "resubmitted with clarification" : "submitted"} and queued for operator verification.`,
+      });
+    }
+
+    if (toStatus === "ADDITIONAL_INFO_REQUESTED") {
+      this.createNotification({
+        applicationId: id,
+        channel: "EMAIL_SIMULATED",
+        recipient: app.profile.email,
+        title: "Clarification Requested by Operator",
+        message: `Action needed on ${id}: ${notes || "Please provide supplementary proof or update details."}`,
+      });
+    }
+
+    if (toStatus === "REJECTED") {
+      this.createNotification({
+        applicationId: id,
+        channel: "EMAIL_SIMULATED",
+        recipient: app.profile.email,
+        title: "Application Rejected",
+        message: `Application ${id} was rejected during verification. Reason: ${notes || "See operator remarks."}`,
       });
     }
 
@@ -392,6 +425,26 @@ class MemoryStore {
         recipient: app.profile.email,
         title: "Application Approved by Assistance Operator",
         message: `Good news! Your passport assistance application ${id} has been reviewed and verified. Proceeding to police verification simulation.`,
+      });
+    }
+
+    if (toStatus === "POLICE_VERIFICATION_SIMULATED") {
+      this.createNotification({
+        applicationId: id,
+        channel: "SMS_SIMULATED",
+        recipient: app.profile.phone,
+        title: "Police Verification Initiated (Simulated)",
+        message: `Police verification request sent to ${app.profile.permanentAddress.policeStation} for ${id}.`,
+      });
+    }
+
+    if (toStatus === "PASSPORT_PRINTED_SIMULATED") {
+      this.createNotification({
+        applicationId: id,
+        channel: "IN_APP",
+        recipient: app.profile.email,
+        title: "Passport Booklet Printed (Simulated)",
+        message: `Personalization & quality check complete at ${app.rpoLocation} for ${id}.`,
       });
     }
 
@@ -487,6 +540,8 @@ class MemoryStore {
     const app = this.getApplication(id);
     if (!app) throw new Error(`Application ${id} not found.`);
 
+    const prevStatus = app.status;
+
     // Merge or replace by documentType
     const existingMap = new Map(app.documents.map((d) => [d.documentType, d]));
     for (const doc of docs) {
@@ -496,9 +551,29 @@ class MemoryStore {
     app.status = "DOCUMENTS_FETCHED";
     app.updatedAt = new Date().toISOString();
 
-    // Check for demographic discrepancies between application profile and fetched docs
+    // Reset & re-evaluate demographic discrepancies across profile, Aadhaar, and Class X
+    app.flags = {
+      hasNameMismatch: false,
+      hasDobMismatch: false,
+      hasAddressMismatch: false,
+      requiresManualVerification: false,
+    };
+
     const aadhaarDoc = app.documents.find((d) => d.documentType === "AADHAAR");
     const classXDoc = app.documents.find((d) => d.documentType === "CLASS_X_CERTIFICATE");
+
+    if (aadhaarDoc) {
+      const profileName = app.profile.fullName.toLowerCase().replace(/[^a-z]/g, "");
+      const docName = (aadhaarDoc.metadata?.nameInDoc || "").toLowerCase().replace(/[^a-z]/g, "");
+      if (profileName && docName && profileName !== docName) {
+        app.flags.hasNameMismatch = true;
+        app.flags.requiresManualVerification = true;
+      }
+      if (aadhaarDoc.metadata?.dobInDoc && app.profile.dateOfBirth !== aadhaarDoc.metadata.dobInDoc) {
+        app.flags.hasDobMismatch = true;
+        app.flags.requiresManualVerification = true;
+      }
+    }
 
     if (aadhaarDoc && classXDoc) {
       const name1 = (aadhaarDoc.metadata?.nameInDoc || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -517,6 +592,7 @@ class MemoryStore {
       actorId: "digilocker_adapter",
       actorName,
       action: "DOCUMENTS_FETCHED",
+      previousStatus: prevStatus,
       newStatus: "DOCUMENTS_FETCHED",
       details: {
         fetchedCount: docs.length,
@@ -531,12 +607,83 @@ class MemoryStore {
     return app;
   }
 
+  addManualDocument(id: string, doc: ApplicationDocument, actorName: string): PassportApplication {
+    const app = this.getApplication(id);
+    if (!app) throw new Error(`Application ${id} not found.`);
+
+    const existingIdx = app.documents.findIndex(
+      (d) => d.documentType === doc.documentType && d.source === "MANUAL_UPLOAD"
+    );
+    if (existingIdx >= 0) {
+      app.documents[existingIdx] = doc;
+    } else {
+      app.documents.push(doc);
+    }
+
+    app.updatedAt = new Date().toISOString();
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName,
+      action: "MANUAL_DOCUMENT_ATTACHED",
+      details: {
+        documentType: doc.documentType,
+        title: doc.title,
+        issuer: doc.issuer,
+        checksumSha256: doc.checksumSha256,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return app;
+  }
+
   // --- Audit Trail ---
   getAuditLogs(applicationId?: string): AuditLog[] {
     if (applicationId) {
       return this.data.auditLogs.filter((log) => log.applicationId === applicationId);
     }
-    return this.data.auditLogs;
+    return [...this.data.auditLogs];
+  }
+
+  verifyAuditChain(logs: AuditLog[] = this.data.auditLogs): {
+    isChainIntact: boolean;
+    verifiedRecordsCount: number;
+    corruptedLogId: string | null;
+    algorithm: string;
+  } {
+    let chainValid = true;
+    let corruptedLogId: string | null = null;
+
+    for (let i = 0; i < logs.length; i++) {
+      const current = logs[i];
+      const prevChecksum =
+        current.prevChecksum || "0000000000000000000000000000000000000000000000000000000000000000";
+      const expectedChecksum = computeAuditChecksum(
+        prevChecksum,
+        current.action,
+        current.actorId,
+        current.timestamp,
+        current.details
+      );
+
+      if (current.checksum !== expectedChecksum) {
+        chainValid = false;
+        corruptedLogId = current.id;
+        break;
+      }
+    }
+
+    return {
+      isChainIntact: chainValid,
+      verifiedRecordsCount: logs.length,
+      corruptedLogId,
+      algorithm: "SHA-256 Chained Hash Sequence",
+    };
   }
 
   appendAuditLog(entry: Omit<AuditLog, "id" | "timestamp" | "checksum" | "prevChecksum">): AuditLog {

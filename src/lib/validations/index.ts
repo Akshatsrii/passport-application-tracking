@@ -11,7 +11,7 @@ export const ApplicantProfileSchema = z.object({
   employmentType: z.enum(["GOVERNMENT", "PRIVATE", "SELF_EMPLOYED", "STUDENT", "HOMEMAKER", "OTHER"]),
   email: z.string().email("Valid email address is required"),
   phone: z.string().min(10, "Phone number must have at least 10 digits"),
-  aadhaarNumberMasked: z.string().min(12, "Masked Aadhaar is required"),
+  aadhaarNumberMasked: z.string().min(4, "Aadhaar reference is required"),
   permanentAddress: z.object({
     street: z.string().min(3, "Street address is required"),
     city: z.string().min(2, "City is required"),
@@ -26,12 +26,20 @@ export const ApplicantProfileSchema = z.object({
   }),
 });
 
+export const UpdateProfileSchema = z.object({
+  serviceType: z.enum(["FRESH_NORMAL", "FRESH_TATKAAL", "REISSUE_NORMAL", "REISSUE_TATKAAL"]).optional(),
+  bookletType: z.enum(["36_PAGES", "60_PAGES"]).optional(),
+  rpoLocation: z.string().min(2).optional(),
+  profile: ApplicantProfileSchema.partial(),
+});
+
 export const CreateApplicationSchema = z.object({
-  applicantId: z.string().min(1),
+  applicantId: z.string().min(1).default("usr_applicant_new"),
   serviceType: z.enum(["FRESH_NORMAL", "FRESH_TATKAAL", "REISSUE_NORMAL", "REISSUE_TATKAAL"]),
   bookletType: z.enum(["36_PAGES", "60_PAGES"]),
   rpoLocation: z.string().min(2, "RPO location is required"),
   profile: ApplicantProfileSchema,
+  submitToDocumentsPending: z.boolean().optional().default(true),
 });
 
 export const StatusTransitionSchema = z.object({
@@ -58,11 +66,21 @@ export const StatusTransitionSchema = z.object({
 
 export const DigiLockerConsentSchema = z.object({
   applicationId: z.string().min(1),
-  citizenAadhaarMasked: z.string().min(12),
+  citizenAadhaarMasked: z.string().min(4),
   purpose: z.string().min(5),
-  scopes: z.array(z.enum(["AADHAAR", "CLASS_X_CERTIFICATE", "DRIVING_LICENSE", "PAN_CARD", "ELECTRICITY_BILL"])),
+  scopes: z.array(z.enum(["AADHAAR", "CLASS_X_CERTIFICATE", "DRIVING_LICENSE", "PAN_CARD", "ELECTRICITY_BILL"])).min(1),
   personaKey: z.string().default("rahul-sharma"),
   validityMinutes: z.number().int().positive().default(1440),
+  simulateError: z.enum(["NONE", "CONSENT_DENIED", "GATEWAY_TIMEOUT"]).optional().default("NONE"),
+});
+
+export const ManualDocumentSchema = z.object({
+  documentType: z.enum(["AADHAAR", "CLASS_X_CERTIFICATE", "DRIVING_LICENSE", "PAN_CARD", "ELECTRICITY_BILL"]),
+  title: z.string().min(3, "Document title is required"),
+  issuer: z.string().min(2, "Issuer name is required"),
+  documentNumber: z.string().min(4, "Document reference number is required"),
+  issueDate: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export const OperatorReviewSchema = z.object({

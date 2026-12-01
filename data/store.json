@@ -165,8 +165,8 @@
         "bookletType": "36_PAGES"
       },
       "ipAddress": "192.168.1.45 (Simulated)",
-      "checksum": "2c8caea3291eb3cf84234f8ded6862ca5c08807f06bddce90db6569449caea85",
-      "prevChecksum": "0000000000000000000000000000000000000000000000000000000000000000"
+      "prevChecksum": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checksum": "f976f29f94c512f8a69a3332e03b304b3f0b0a435b717b9b4b2edd5f2a7ac092"
     },
     {
       "id": "log-seed-002",
@@ -186,8 +186,8 @@
         ]
       },
       "ipAddress": "192.168.1.45 (Simulated)",
-      "checksum": "042c937e0a415d697f52c1c9a67f9278d69be62903e78e66a16a68488c7a8f35",
-      "prevChecksum": "2c8caea3291eb3cf84234f8ded6862ca5c08807f06bddce90db6569449caea85"
+      "prevChecksum": "f976f29f94c512f8a69a3332e03b304b3f0b0a435b717b9b4b2edd5f2a7ac092",
+      "checksum": "6fbf2c49284290ba06d76753c51195329ea3f08f0a5d28a7d08010767928b6b1"
     },
     {
       "id": "log-seed-003",
@@ -207,8 +207,8 @@
         "verificationStatus": "VERIFIED"
       },
       "ipAddress": "127.0.0.1",
-      "checksum": "a67bd122c4b252b60b30e8d762596745257f4024d9dcf23c76d3f6950138accc",
-      "prevChecksum": "042c937e0a415d697f52c1c9a67f9278d69be62903e78e66a16a68488c7a8f35"
+      "prevChecksum": "6fbf2c49284290ba06d76753c51195329ea3f08f0a5d28a7d08010767928b6b1",
+      "checksum": "68c0d7b990307733cc884edcb0191a90119970bfecf145b23d65657e07b4c7e2"
     },
     {
       "id": "log-seed-004",
@@ -225,8 +225,8 @@
         "bundleSize": 2
       },
       "ipAddress": "192.168.1.45 (Simulated)",
-      "checksum": "cd3de3374824dbef15bbb91d8bdb4c23165b13f9b99e35eb00bf09dea7ee9534",
-      "prevChecksum": "a67bd122c4b252b60b30e8d762596745257f4024d9dcf23c76d3f6950138accc"
+      "prevChecksum": "68c0d7b990307733cc884edcb0191a90119970bfecf145b23d65657e07b4c7e2",
+      "checksum": "c55b912bd968cf080c2bf90b7cc8ab50a9bf79159940dbe1db5f741b4c9fcf2d"
     }
   ],
   "notifications": [

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
 import { DigiLockerConsentSchema } from "@/lib/validations";
+import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
 import { generateConsentSignature } from "@/lib/utils/crypto";
 import { ConsentArtifact } from "@/types";
 
@@ -14,6 +15,52 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: `Application ${validated.applicationId} not found.` },
         { status: 404 }
+      );
+    }
+
+    // Handle optional sandbox chaos simulation modes cleanly via adapter
+    if (validated.simulateError === "GATEWAY_TIMEOUT") {
+      digiLockerAdapter.setSimulateDowntime(true);
+      try {
+        await digiLockerAdapter.initiateConsent({
+          applicationId: app.id,
+          citizenAadhaarMasked: validated.citizenAadhaarMasked,
+          scopes: validated.scopes,
+          purpose: validated.purpose,
+          state: "sim-timeout",
+          redirectUri: "/callback",
+        });
+      } catch (err: any) {
+        digiLockerAdapter.setSimulateDowntime(false);
+        db.appendAuditLog({
+          applicationId: app.id,
+          actorRole: "DIGILOCKER_MOCK",
+          actorId: "digilocker_gateway",
+          actorName: "DigiLocker Gateway",
+          action: "DIGILOCKER_GATEWAY_TIMEOUT",
+          details: { error: err.message, simulated: true },
+          ipAddress: "127.0.0.1",
+        });
+        return NextResponse.json({ success: false, error: err.message }, { status: 503 });
+      }
+    }
+
+    if (validated.simulateError === "CONSENT_DENIED") {
+      db.appendAuditLog({
+        applicationId: app.id,
+        actorRole: "APPLICANT",
+        actorId: app.applicantId,
+        actorName: app.profile.fullName || "Applicant",
+        action: "DIGILOCKER_CONSENT_DENIED",
+        details: { reason: "Citizen cancelled or declined authorization in DigiLocker gateway", simulated: true },
+        ipAddress: "127.0.0.1",
+      });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "DIGILOCKER_AUTH_DENIED: Citizen declined document sharing consent. No documents were fetched.",
+        },
+        { status: 403 }
       );
     }
 
