@@ -108,6 +108,19 @@ export default function Home() {
     }
   };
 
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAll: true }),
+      });
+      setNotifications(notifications.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      console.error("Failed to mark all notifications read:", err);
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.read).length;
   const reviewQueueCount = applications.filter(
     (a) => a.status === "SUBMITTED" || a.status === "UNDER_OPERATOR_REVIEW"
@@ -238,6 +251,7 @@ export default function Home() {
         onClose={() => setIsNotifOpen(false)}
         notifications={notifications}
         onMarkRead={handleMarkNotificationRead}
+        onMarkAllRead={handleMarkAllNotificationsRead}
       />
 
       <NewApplicationModal

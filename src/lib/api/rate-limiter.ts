@@ -47,11 +47,11 @@ class SlidingWindowRateLimiter {
 
     // Opportunistic pruning when map grows large
     if (this.buckets.size > 500) {
-      for (const [k, b] of this.buckets.entries()) {
+      this.buckets.forEach((b, k) => {
         if (b.timestamps.every((ts) => ts <= cutoff)) {
           this.buckets.delete(k);
         }
-      }
+      });
     }
 
     const oldest = bucket.timestamps[0] || now;

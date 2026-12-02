@@ -1,18 +1,138 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { Activity, RefreshCw, Database, ShieldCheck, Server } from "lucide-react";
+
+interface HealthPayload {
+  status: string;
+  timestamp: string;
+  requestId: string;
+  uptimeSeconds: number;
+  services: {
+    storage: { mode: string; applicationsCount: number; status: string };
+    digilockerAdapter: { name: string; isMock: boolean; status: string };
+    auditLedger: { isChainIntact: boolean; recordsVerified: number; algorithm: string };
+  };
+}
 
 export const SpecsViewer: React.FC = () => {
+  const [health, setHealth] = useState<HealthPayload | null>(null);
+  const [headersMeta, setHeadersMeta] = useState<{
+    requestId?: string;
+    latencyMs?: string;
+    rateRemaining?: string;
+  }>({});
+  const [loadingHealth, setLoadingHealth] = useState(false);
+
+  const loadHealth = async () => {
+    setLoadingHealth(true);
+    try {
+      const res = await fetch("/api/health");
+      const json = await res.json();
+      if (json.success) {
+        setHealth(json);
+        setHeadersMeta({
+          requestId: res.headers.get("x-request-id") || json.requestId,
+          latencyMs: res.headers.get("x-response-time-ms") || "—",
+          rateRemaining: res.headers.get("x-ratelimit-remaining") || "—",
+        });
+      }
+    } catch (err) {
+      console.error("Failed to fetch health telemetry:", err);
+    } finally {
+      setLoadingHealth(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHealth();
+  }, []);
+
   return (
     <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-xs space-y-6 text-xs text-slate-700">
-      <div className="border-b border-slate-100 pb-3">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Architecture &amp; System Specifications
-        </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Assignment 04: Passport Application &amp; Tracking with DigiLocker Integration
-        </p>
+      <div className="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Architecture, API Telemetry &amp; Specifications
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Assignment 04: Passport Application &amp; Tracking with DigiLocker Integration
+          </p>
+        </div>
+
+        <button
+          onClick={loadHealth}
+          className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loadingHealth ? "animate-spin text-blue-600" : "text-slate-400"}`} />
+          Ping /api/health
+        </button>
       </div>
+
+      {/* Live Backend Telemetry & Resilience Panel */}
+      {health && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-600" />
+              <span className="font-semibold text-slate-900 text-xs">
+                Live Backend Telemetry
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                {health.status}
+              </span>
+            </div>
+            <div className="font-mono text-[10px] text-slate-500 flex flex-wrap gap-3">
+              <span>trace: {headersMeta.requestId}</span>
+              <span>latency: {headersMeta.latencyMs}ms</span>
+              <span>ratelimit_rem: {headersMeta.rateRemaining}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+            <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+              <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <Database className="w-3.5 h-3.5 text-slate-500" />
+                Storage Repository
+              </div>
+              <div className="text-slate-500">
+                Mode: <span className="font-mono text-slate-800">{health.services.storage.mode}</span>
+              </div>
+              <div className="text-slate-500">
+                Schema: <span className="font-mono text-slate-800">db/schema.sql (PostgreSQL)</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+              <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <Server className="w-3.5 h-3.5 text-slate-500" />
+                DigiLocker Adapter
+              </div>
+              <div className="text-slate-500 truncate" title={health.services.digilockerAdapter.name}>
+                {health.services.digilockerAdapter.name}
+              </div>
+              <div className="text-slate-500">
+                Boundary: <span className="font-mono text-slate-800">IDigiLockerAdapter (Mock)</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+              <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                Audit Chain &amp; Guards
+              </div>
+              <div className="text-slate-500">
+                Chain: <span className="font-semibold text-emerald-700">
+                  {health.services.auditLedger.isChainIntact ? "INTACT" : "DEGRADED"}
+                </span> ({health.services.auditLedger.recordsVerified} blocks)
+              </div>
+              <div className="text-slate-500">
+                Resilience: <span className="font-mono text-slate-800">Idempotency + RBAC + RateLimit</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="space-y-3">
         <h3 className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
@@ -26,11 +146,11 @@ export const SpecsViewer: React.FC = () => {
             },
             {
               title: "2. Backend & APIs (20%)",
-              desc: "Next.js App Router REST endpoints with Zod validation, demographic cross-matching, and manual document support.",
+              desc: "Next.js App Router REST endpoints with Zod validation, typed errors, Idempotency-Key replay, and sliding-window rate limiting.",
             },
             {
               title: "3. Privacy & Audit (20%)",
-              desc: "HMAC-signed statutory consent artifacts, PII masking (XXXX-XXXX-8921), and sequential SHA-256 hash chaining.",
+              desc: "HMAC-signed statutory consent artifacts, expiry enforcement, PII masking (XXXX-XXXX-8921), and sequential SHA-256 hash chaining.",
             },
             {
               title: "4. DigiLocker Adapter (15%)",
@@ -42,7 +162,7 @@ export const SpecsViewer: React.FC = () => {
             },
             {
               title: "6. Tests & Quality (10%)",
-              desc: "Automated Vitest suite covering state machine transitions, adapter contracts, PII masking, and audit integrity.",
+              desc: "Automated Vitest suite covering state transitions, adapter contracts, PII masking, API idempotency, RBAC, and audit integrity.",
             },
           ].map((item) => (
             <div

@@ -84,7 +84,12 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
     try {
       const res = await fetch("/api/operator/review", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-actor-role": "OPERATOR",
+          "x-actor-id": "op_402",
+          "idempotency-key": `op-rev-${activeApp.id}-${decision}-${Date.now()}`,
+        },
         body: JSON.stringify({
           applicationId: activeApp.id,
           operatorId: "op_402",
@@ -120,7 +125,12 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
     try {
       const res = await fetch(`/api/applications/${activeApp.id}/status`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-actor-role": "OPERATOR",
+          "x-actor-id": "op_402",
+          "idempotency-key": `op-sim-${activeApp.id}-${toStatus}-${Date.now()}`,
+        },
         body: JSON.stringify({
           toStatus,
           actorRole: "OPERATOR",

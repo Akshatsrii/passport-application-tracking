@@ -78,7 +78,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
 
       const res = await fetch("/api/applications", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-actor-role": "APPLICANT",
+          "idempotency-key": `create-app-${fullName.trim().toLowerCase()}-${Date.now()}`,
+        },
         body: JSON.stringify({
           applicantId: `usr_${Date.now().toString().slice(-6)}`,
           serviceType,

@@ -172,40 +172,61 @@ The concrete implementation `MockDigiLockerAdapter` simulates:
 
 ---
 
+## 🏗️ Production-Grade Backend Architecture & Resilience Patterns
+
+Engineered with distributed-systems & fintech/govtech reliability standards:
+
+- **Typed Domain Error Hierarchy (`src/lib/api/errors.ts`)**: Maps `ValidationError` (`400`), `UnauthorizedRoleError` / `ConsentRequiredError` (`403`), `NotFoundError` (`404`), `IllegalTransitionError` (`409`), `RateLimitError` (`429`), and `UpstreamGatewayError` (`503`) to predictable HTTP status codes and machine-readable `code` identifiers.
+- **Idempotency Replay (`src/lib/api/idempotency.ts`)**: Critical mutation endpoints (`POST /api/applications`, `POST /api/digilocker/consent`, `POST /api/operator/review`, `POST /api/applications/[id]/status`) honor the `Idempotency-Key` header, returning cached results with `x-idempotent-replay: true` on duplicate network retries.
+- **Sliding-Window Rate Limiting (`src/lib/api/rate-limiter.ts`)**: Protects mutation and query routes per client IP with standard `x-ratelimit-limit`, `x-ratelimit-remaining`, and `retry-after` headers.
+- **Request Observability & Correlation (`src/lib/api/handler.ts`)**: Every API response stamps `x-request-id` and `x-response-time-ms` headers, plus a live `/api/health` readiness endpoint inspecting storage, adapter, and audit ledger integrity.
+- **Atomic Repository & PostgreSQL Schema (`db/schema.sql`, `src/lib/db/repository.ts`)**: Clean `IApplicationRepository` contract paired with production PostgreSQL DDL (foreign keys, `CHECK` constraints, JSONB PII columns, and a PL/pgSQL `BEFORE UPDATE OR DELETE` trigger enforcing append-only `audit_logs`), alongside zero-config serverless persistence for Vercel.
+- **Role-Based Access Control & Consent Expiry (`src/lib/api/auth.ts`)**: Enforces caller role assertions (`APPLICANT` vs `OPERATOR`) and automatic consent TTL expiration (`403 CONSENT_EXPIRED`).
+
+---
+
 ## 📁 Repository Structure
 
 ```
+├── db/
+│   └── schema.sql                     # Production PostgreSQL DDL + append-only audit trigger
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── applications/          # Application CRUD & status transition API
-│   │   │   ├── digilocker/            # Consent, fetch, revoke, & personas API
-│   │   │   ├── operator/              # Operator review & decision API
-│   │   │   ├── audit-logs/            # Tamper-evident audit query & verification API
-│   │   │   ├── notifications/         # Notification dispatch & read status API
+│   │   │   ├── applications/          # CRUD, PATCH profile, status transitions, & manual uploads
+│   │   │   ├── digilocker/            # Consent (with fault injection), fetch, revoke, & personas
+│   │   │   ├── operator/              # Atomic operator review & decision API
+│   │   │   ├── audit-logs/            # Tamper-evident audit query & chain verification API
+│   │   │   ├── notifications/         # Notification dispatch, single & mark-all-read API
+│   │   │   ├── stats/                 # Live dashboard KPI aggregation API
+│   │   │   ├── health/                # Readiness, uptime & ledger integrity telemetry API
 │   │   │   └── seed/reset/            # Demo database reset API
-│   │   ├── globals.css                # Tailwind styling
-│   │   ├── layout.tsx                 # Root layout & meta
-│   │   └── page.tsx                   # Main SPA container
+│   │   ├── globals.css                # Tailwind styling + clean print rules
+│   │   ├── layout.tsx                 # Plus Jakarta Sans + JetBrains Mono + ToastProvider
+│   │   └── page.tsx                   # Main workspace with KPI strip & modals
 │   ├── components/
-│   │   ├── applicant/                 # Applicant portal, DigiLocker modal, timeline
-│   │   ├── operator/                  # Operator queue, side-by-side audit, actions
-│   │   ├── audit/                     # Cryptographic audit ledger inspector
-│   │   ├── notifications/             # Simulated SMS & Email drawer
-│   │   ├── docs/                      # In-app specs and rubric viewer
-│   │   └── layout/                    # Header, boundary banner, persona tabs
+│   │   ├── applicant/                 # Applicant portal, NewApp modal, ManualDoc, DigiLocker, ARN Slip
+│   │   ├── operator/                  # Operator queue, search, reconciliation matrix, review history
+│   │   ├── audit/                     # Cryptographic audit ledger inspector & tamper simulator
+│   │   ├── notifications/             # Notification drawer with mark-all-read
+│   │   ├── docs/                      # Live /api/health telemetry & system specs viewer
+│   │   ├── ui/                        # Toast system, ConfirmDialog, StatusBadge
+│   │   └── layout/                    # Header, boundary bar, live queue counter
 │   ├── lib/
-│   │   ├── db/store.ts                # Atomic JSON/memory persistence store with seed
+│   │   ├── api/                       # Errors, handler wrapper, rate limiter, idempotency, RBAC
+│   │   ├── db/                        # Repository interface + atomic store implementation
 │   │   ├── digilocker/                # IDigiLockerAdapter & MockDigiLockerAdapter
 │   │   ├── state-machine/             # State transitions, guard rules & validators
 │   │   ├── utils/crypto.ts            # SHA-256, HMAC, hash chaining & PII masking
-│   │   └── validations/index.ts       # Zod schemas for request validation
+│   │   └── validations/index.ts       # Zod schemas for all requests
 │   └── types/index.ts                 # Core domain TypeScript models
 ├── tests/
-│   ├── state-machine.test.ts          # Transition guard & state machine tests
-│   ├── digilocker-adapter.test.ts     # Adapter contract & mock behavior tests
-│   └── crypto-audit.test.ts           # PII masking & audit hash chain tests
-├── data/                              # Local persistent storage directory
+│   ├── state-machine.test.ts          # Transition guard & state machine tests (8 tests)
+│   ├── digilocker-adapter.test.ts     # Adapter contract & mock behavior tests (8 tests)
+│   ├── crypto-audit.test.ts           # PII masking & audit hash chain tests (6 tests)
+│   ├── store-integration.test.ts      # Repository, mismatch flags & lifecycle tests (3 tests)
+│   └── api-resilience.test.ts         # HTTP API idempotency, RBAC, expiry & health tests (6 tests)
+├── .env.example
 ├── package.json
 ├── tsconfig.json
 ├── tailwind.config.ts
@@ -221,9 +242,11 @@ The concrete implementation `MockDigiLockerAdapter` simulates:
  ✓ tests/state-machine.test.ts (8 tests)
  ✓ tests/crypto-audit.test.ts (6 tests)
  ✓ tests/digilocker-adapter.test.ts (8 tests)
+ ✓ tests/store-integration.test.ts (3 tests)
+ ✓ tests/api-resilience.test.ts (6 tests)
 
- Test Files  3 passed (3)
-      Tests  22 passed (22)
+ Test Files  5 passed (5)
+      Tests  31 passed (31)
 ```
 
 ---

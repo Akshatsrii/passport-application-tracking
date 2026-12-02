@@ -2,13 +2,14 @@
 
 import React from "react";
 import { NotificationItem } from "@/types";
-import { X, Bell, MessageSquare, Mail } from "lucide-react";
+import { X, Bell, MessageSquare, Mail, CheckCheck } from "lucide-react";
 
 interface NotificationDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   notifications: NotificationItem[];
   onMarkRead: (id: string) => void;
+  onMarkAllRead: () => void;
 }
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
@@ -16,8 +17,11 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   onClose,
   notifications,
   onMarkRead,
+  onMarkAllRead,
 }) => {
   if (!isOpen) return null;
+
+  const hasUnread = notifications.some((n) => !n.read);
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/30 backdrop-blur-xs flex justify-end animate-in fade-in duration-100">
@@ -28,12 +32,23 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             <Bell className="w-4 h-4 text-slate-700" />
             <h3 className="font-semibold text-xs text-slate-900">Notifications</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {hasUnread && (
+              <button
+                onClick={onMarkAllRead}
+                className="text-[11px] font-medium text-blue-700 hover:text-blue-900 inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                Mark all read
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* List */}
@@ -66,7 +81,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                       {n.title}
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {new Date(n.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </span>
                   </div>
 

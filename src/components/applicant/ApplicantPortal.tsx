@@ -104,7 +104,11 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   ) => {
     const consentRes = await fetch("/api/digilocker/consent", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-actor-role": "APPLICANT",
+        "idempotency-key": `consent-${currentApp.id}-${Date.now()}`,
+      },
       body: JSON.stringify({
         applicationId: currentApp.id,
         citizenAadhaarMasked: currentApp.profile.aadhaarNumberMasked,
@@ -257,7 +261,12 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
     try {
       const res = await fetch(`/api/applications/${currentApp.id}/status`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-actor-role": "APPLICANT",
+          "x-actor-id": currentApp.applicantId,
+          "idempotency-key": `submit-${currentApp.id}-${Date.now()}`,
+        },
         body: JSON.stringify({
           toStatus: "SUBMITTED",
           actorRole: "APPLICANT",

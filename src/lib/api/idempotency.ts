@@ -40,11 +40,11 @@ class IdempotencyStore {
 
     if (this.cache.size > 500) {
       const now = Date.now();
-      for (const [k, v] of this.cache.entries()) {
+      this.cache.forEach((v, k) => {
         if (now - v.createdAt > this.ttlMs) {
           this.cache.delete(k);
         }
-      }
+      });
     }
   }
 
