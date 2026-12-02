@@ -2,20 +2,24 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
 import { ManualDocumentSchema } from "@/lib/validations";
 import { sha256 } from "@/lib/utils/crypto";
+import { withApiHandler } from "@/lib/api/handler";
+import { NotFoundError } from "@/lib/api/errors";
 import { ApplicationDocument } from "@/types";
 
-export async function POST(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  try {
+export const POST = withApiHandler<{ params: { id: string } }>(
+  {
+    routeName: "POST /api/applications/[id]/documents",
+    isMutation: true,
+    supportIdempotency: true,
+  },
+  async (request, { params }) => {
     const { id } = params;
     const body = await request.json();
     const validated = ManualDocumentSchema.parse(body);
 
     const app = db.getApplication(id);
     if (!app) {
-      return NextResponse.json({ success: false, error: `Application ${id} not found.` }, { status: 404 });
+      throw new NotFoundError(`Application ${id} not found.`);
     }
 
     const cleanNum = validated.documentNumber.trim();
@@ -34,7 +38,9 @@ export async function POST(
       issueDate: validated.issueDate || new Date().toISOString().split("T")[0],
       documentNumberMasked: maskedNum,
       verificationStatus: "PENDING",
-      verificationNotes: validated.notes || "Supplementary manual document uploaded by applicant; pending operator check.",
+      verificationNotes:
+        validated.notes ||
+        "Supplementary manual document uploaded by applicant; pending operator check.",
       checksumSha256: sha256(`${app.id}:${validated.documentType}:${cleanNum}:${Date.now()}`),
       metadata: {
         nameInDoc: app.profile.fullName,
@@ -53,10 +59,5 @@ export async function POST(
       },
       { status: 201 }
     );
-  } catch (err: any) {
-    const errorMsg = Array.isArray(err?.errors)
-      ? err.errors.map((e: any) => `${e.path?.join(".")}: ${e.message}`).join("; ")
-      : err.message || "Failed to attach document";
-    return NextResponse.json({ success: false, error: errorMsg }, { status: 400 });
   }
-}
+);

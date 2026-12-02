@@ -9,9 +9,16 @@ import {
   ActorRole,
   ConsentArtifact,
   ApplicationDocument,
+  OperatorReviewRecord,
 } from "@/types";
 import { computeAuditChecksum, sha256 } from "@/lib/utils/crypto";
 import { canTransition } from "@/lib/state-machine/transitions";
+import { IApplicationRepository, OperatorReviewInput } from "./repository";
+import {
+  IllegalTransitionError,
+  NotFoundError,
+  UnauthorizedRoleError,
+} from "@/lib/api/errors";
 
 interface DatabaseSchema {
   applications: Record<string, PassportApplication>;
@@ -152,7 +159,7 @@ const INITIAL_DATA: DatabaseSchema = {
         scopes: ["AADHAAR", "CLASS_X_CERTIFICATE", "PAN_CARD", "ELECTRICITY_BILL"],
         validityMinutes: 1440,
         grantedAt: "2026-11-20T10:30:00Z",
-        expiresAt: "2026-11-21T10:30:00Z",
+        expiresAt: "2027-11-21T10:30:00Z",
         status: "ACTIVE",
         ipAddress: "192.168.1.45 (Simulated)",
         consentSignature: "b4c8a2f1e6798a728109adcf1928374a5e6d7c8b9a0123456789abcdef012345",
@@ -272,7 +279,7 @@ const INITIAL_DATA: DatabaseSchema = {
   ],
 };
 
-class MemoryStore {
+class MemoryStore implements IApplicationRepository {
   private data: DatabaseSchema;
 
   constructor() {
@@ -347,7 +354,7 @@ class MemoryStore {
   updateApplication(id: string, updates: Partial<PassportApplication>): PassportApplication {
     const existing = this.getApplication(id);
     if (!existing) {
-      throw new Error(`Application ${id} not found.`);
+      throw new NotFoundError(`Application ${id} not found.`);
     }
 
     const updated = {
@@ -371,12 +378,16 @@ class MemoryStore {
   ): PassportApplication {
     const app = this.getApplication(id);
     if (!app) {
-      throw new Error(`Application ${id} not found.`);
+      throw new NotFoundError(`Application ${id} not found.`);
     }
 
     const check = canTransition(app, toStatus, actorRole, actorId, notes);
     if (!check.allowed) {
-      throw new Error(check.reason || `Transition to ${toStatus} not permitted.`);
+      const reason = check.reason || `Transition to ${toStatus} not permitted.`;
+      if (reason.startsWith("Unauthorized:")) {
+        throw new UnauthorizedRoleError(reason);
+      }
+      throw new IllegalTransitionError(reason);
     }
 
     const prevStatus = app.status;
@@ -476,11 +487,93 @@ class MemoryStore {
     return app;
   }
 
+  /**
+   * Atomic operator review: validates transition BEFORE mutating review records
+   * so partial writes never occur on validation or state-machine failure.
+   */
+  submitOperatorReview(input: OperatorReviewInput): PassportApplication {
+    const app = this.getApplication(input.applicationId);
+    if (!app) {
+      throw new NotFoundError(`Application ${input.applicationId} not found.`);
+    }
+
+    if (app.status === "SUBMITTED") {
+      this.transitionStatus(
+        app.id,
+        "UNDER_OPERATOR_REVIEW",
+        "OPERATOR",
+        input.operatorId,
+        input.operatorName,
+        "Operator opened review console"
+      );
+    }
+
+    const check = canTransition(
+      this.getApplication(app.id)!,
+      input.decision,
+      "OPERATOR",
+      input.operatorId,
+      input.remarks
+    );
+    if (!check.allowed) {
+      throw new IllegalTransitionError(check.reason || "Operator review transition is not permitted.");
+    }
+
+    const reviewRecord: OperatorReviewRecord = {
+      id: `rev-${Date.now().toString().slice(-6)}`,
+      applicationId: app.id,
+      operatorId: input.operatorId,
+      operatorName: input.operatorName,
+      decision: input.decision,
+      remarks: input.remarks,
+      reviewedAt: new Date().toISOString(),
+      checkedDocumentIds: input.checkedDocumentIds,
+    };
+
+    const currentApp = this.getApplication(app.id)!;
+    currentApp.operatorReviews.push(reviewRecord);
+    this.updateApplication(app.id, { operatorReviews: currentApp.operatorReviews });
+
+    return this.transitionStatus(
+      app.id,
+      input.decision,
+      "OPERATOR",
+      input.operatorId,
+      input.operatorName,
+      input.remarks,
+      { reviewRecordId: reviewRecord.id, checkedDocsCount: input.checkedDocumentIds.length }
+    );
+  }
+
   // --- Consent & Documents ---
+  checkAndExpireConsent(id: string): ConsentArtifact | undefined {
+    const app = this.getApplication(id);
+    if (!app || !app.consent) return undefined;
+
+    if (app.consent.status === "ACTIVE" && new Date(app.consent.expiresAt).getTime() <= Date.now()) {
+      app.consent.status = "EXPIRED";
+      app.updatedAt = new Date().toISOString();
+      this.appendAuditLog({
+        applicationId: id,
+        actorRole: "SYSTEM",
+        actorId: "consent_expiry_enforcer",
+        actorName: "Consent Policy Guard",
+        action: "DIGILOCKER_CONSENT_EXPIRED",
+        details: { consentId: app.consent.id, expiredAt: app.consent.expiresAt },
+        ipAddress: "127.0.0.1",
+      });
+      this.data.applications[id] = app;
+      this.persist();
+    }
+
+    return app.consent;
+  }
+
   setConsent(id: string, consent: ConsentArtifact, actorName: string): PassportApplication {
     const app = this.getApplication(id);
-    if (!app) throw new Error(`Application ${id} not found.`);
+    if (!app) throw new NotFoundError(`Application ${id} not found.`);
 
+    const prevStatus = app.status;
     app.consent = consent;
     app.status = "CONSENT_GRANTED";
     app.updatedAt = new Date().toISOString();
@@ -491,7 +584,7 @@ class MemoryStore {
       actorId: app.applicantId,
       actorName,
       action: "DIGILOCKER_CONSENT_GRANTED",
-      previousStatus: "DOCUMENTS_PENDING",
+      previousStatus: prevStatus,
       newStatus: "CONSENT_GRANTED",
       details: {
         consentId: consent.id,
@@ -732,6 +825,20 @@ class MemoryStore {
       item.read = true;
       this.persist();
     }
+  }
+
+  markAllNotificationsRead(): number {
+    let updatedCount = 0;
+    for (const item of this.data.notifications) {
+      if (!item.read) {
+        item.read = true;
+        updatedCount++;
+      }
+    }
+    if (updatedCount > 0) {
+      this.persist();
+    }
+    return updatedCount;
   }
 
   resetToSeed(): void {

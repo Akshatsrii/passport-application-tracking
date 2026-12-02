@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
+import { withApiHandler } from "@/lib/api/handler";
 
-export async function GET() {
-  try {
+export const GET = withApiHandler(
+  { routeName: "GET /api/digilocker/personas" },
+  async () => {
     const personas = digiLockerAdapter.getAvailableMockPersonas();
     return NextResponse.json({
       success: true,
@@ -10,7 +12,5 @@ export async function GET() {
       isMock: digiLockerAdapter.isMock(),
       data: personas,
     });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);

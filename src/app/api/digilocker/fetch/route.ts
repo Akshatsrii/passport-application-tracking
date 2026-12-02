@@ -1,41 +1,56 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
 import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
+import { withApiHandler } from "@/lib/api/handler";
+import {
+  ConsentRequiredError,
+  NotFoundError,
+  ValidationError,
+} from "@/lib/api/errors";
 import { ApplicationDocument } from "@/types";
 
-export async function POST(request: Request) {
-  try {
+export const POST = withApiHandler(
+  {
+    routeName: "POST /api/digilocker/fetch",
+    isMutation: true,
+    supportIdempotency: true,
+  },
+  async (request) => {
     const body = await request.json();
     const { applicationId, personaKey = "rahul-sharma" } = body;
 
     if (!applicationId) {
-      return NextResponse.json({ success: false, error: "applicationId is required" }, { status: 400 });
+      throw new ValidationError("applicationId is required");
     }
 
     const app = db.getApplication(applicationId);
     if (!app) {
-      return NextResponse.json({ success: false, error: `Application ${applicationId} not found` }, { status: 404 });
+      throw new NotFoundError(`Application ${applicationId} not found`);
     }
 
-    if (!app.consent || app.consent.status !== "ACTIVE") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "CONSENT_REQUIRED: Citizen must grant explicit DigiLocker consent before documents can be fetched.",
-        },
-        { status: 403 }
+    const consent = db.checkAndExpireConsent(applicationId);
+
+    if (!consent || consent.status === "REVOKED") {
+      throw new ConsentRequiredError(
+        "CONSENT_REQUIRED: Citizen must grant explicit DigiLocker consent before documents can be fetched.",
+        "CONSENT_REQUIRED"
       );
     }
 
-    // Exchange token and list documents
+    if (consent.status === "EXPIRED") {
+      throw new ConsentRequiredError(
+        "CONSENT_EXPIRED: DigiLocker consent window has expired. Please re-authorize consent.",
+        "CONSENT_EXPIRED"
+      );
+    }
+
     const tokenResp = await digiLockerAdapter.exchangeToken(`code-${personaKey}`, "state-xyz");
     const docItems = await digiLockerAdapter.listIssuedDocuments(tokenResp.accessToken);
 
     const fetchedDocs: ApplicationDocument[] = [];
 
     for (const item of docItems) {
-      // Check if document type is within consent scopes
-      if (app.consent.scopes.includes(item.documentType)) {
+      if (consent.scopes.includes(item.documentType)) {
         const pull = await digiLockerAdapter.pullDocument(tokenResp.accessToken, item.uri);
 
         const appDoc: ApplicationDocument = {
@@ -75,7 +90,5 @@ export async function POST(request: Request) {
         application: updatedApp,
       },
     });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);

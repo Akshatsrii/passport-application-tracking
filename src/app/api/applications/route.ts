@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
 import { CreateApplicationSchema } from "@/lib/validations";
 import { maskAadhaar } from "@/lib/utils/crypto";
+import { withApiHandler } from "@/lib/api/handler";
 import { PassportApplication } from "@/types";
 
-export async function GET(request: Request) {
-  try {
+export const GET = withApiHandler(
+  { routeName: "GET /api/applications" },
+  async (request) => {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const applicantId = searchParams.get("applicantId");
@@ -15,7 +17,12 @@ export async function GET(request: Request) {
 
     if (status && status !== "ALL") {
       if (status === "FLAGGED") {
-        apps = apps.filter((a) => a.flags.hasNameMismatch || a.flags.hasDobMismatch || a.flags.requiresManualVerification);
+        apps = apps.filter(
+          (a) =>
+            a.flags.hasNameMismatch ||
+            a.flags.hasDobMismatch ||
+            a.flags.requiresManualVerification
+        );
       } else {
         apps = apps.filter((a) => a.status === status);
       }
@@ -35,13 +42,12 @@ export async function GET(request: Request) {
     apps.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
     return NextResponse.json({ success: true, count: apps.length, data: apps });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);
 
-export async function POST(request: Request) {
-  try {
+export const POST = withApiHandler(
+  { routeName: "POST /api/applications", isMutation: true, supportIdempotency: true },
+  async (request) => {
     const body = await request.json();
     const validated = CreateApplicationSchema.parse(body);
 
@@ -53,7 +59,6 @@ export async function POST(request: Request) {
     const givenName = validated.profile.givenName || nameParts[0] || "";
     const surname = validated.profile.surname || nameParts.slice(1).join(" ") || "";
 
-    // Always mask Aadhaar before storing so raw 12-digit numbers are never persisted
     const rawAadhaar = validated.profile.aadhaarNumberMasked;
     const maskedAadhaar = rawAadhaar.startsWith("XXXX-XXXX-")
       ? rawAadhaar
@@ -105,10 +110,5 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, data: saved }, { status: 201 });
-  } catch (err: any) {
-    const errorMsg = Array.isArray(err?.errors)
-      ? err.errors.map((e: any) => `${e.path?.join(".")}: ${e.message}`).join("; ")
-      : err.message || "Validation failed";
-    return NextResponse.json({ success: false, error: errorMsg }, { status: 400 });
   }
-}
+);

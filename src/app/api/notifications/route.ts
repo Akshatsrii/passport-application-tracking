@@ -1,29 +1,42 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
+import { withApiHandler } from "@/lib/api/handler";
+import { ValidationError } from "@/lib/api/errors";
 
-export async function GET(request: Request) {
-  try {
+export const GET = withApiHandler(
+  { routeName: "GET /api/notifications" },
+  async (request) => {
     const { searchParams } = new URL(request.url);
     const applicationId = searchParams.get("applicationId") || undefined;
 
     const notifs = db.getNotifications(applicationId);
     return NextResponse.json({ success: true, count: notifs.length, data: notifs });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);
 
-export async function PATCH(request: Request) {
-  try {
+export const PATCH = withApiHandler(
+  { routeName: "PATCH /api/notifications", isMutation: true },
+  async (request) => {
     const body = await request.json();
-    const { id } = body;
+    const { id, markAll } = body;
+
+    if (markAll) {
+      const updatedCount = db.markAllNotificationsRead();
+      return NextResponse.json({
+        success: true,
+        message: `Marked ${updatedCount} notifications as read.`,
+        updatedCount,
+      });
+    }
+
     if (!id) {
-      return NextResponse.json({ success: false, error: "Notification id is required" }, { status: 400 });
+      throw new ValidationError("Notification id or markAll flag is required");
     }
 
     db.markNotificationRead(id);
-    return NextResponse.json({ success: true, message: `Notification ${id} marked as read.` });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({
+      success: true,
+      message: `Notification ${id} marked as read.`,
+    });
   }
-}
+);

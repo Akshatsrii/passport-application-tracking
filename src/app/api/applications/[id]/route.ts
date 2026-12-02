@@ -3,22 +3,23 @@ import { db } from "@/lib/db/store";
 import { getAllowedTransitions } from "@/lib/state-machine/transitions";
 import { UpdateProfileSchema } from "@/lib/validations";
 import { maskAadhaar } from "@/lib/utils/crypto";
+import { withApiHandler } from "@/lib/api/handler";
+import { IllegalTransitionError, NotFoundError } from "@/lib/api/errors";
 import { ActorRole } from "@/types";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  try {
+export const GET = withApiHandler<{ params: { id: string } }>(
+  { routeName: "GET /api/applications/[id]" },
+  async (request, { params }) => {
     const { id } = params;
     const { searchParams } = new URL(request.url);
     const role = (searchParams.get("role") as ActorRole) || "APPLICANT";
 
     const app = db.getApplication(id);
     if (!app) {
-      return NextResponse.json({ success: false, error: `Application ${id} not found.` }, { status: 404 });
+      throw new NotFoundError(`Application ${id} not found.`);
     }
 
+    db.checkAndExpireConsent(id);
     const allowedTransitions = getAllowedTransitions(app, role);
     const auditLogs = db.getAuditLogs(id).reverse();
 
@@ -30,23 +31,19 @@ export async function GET(
         auditLogs,
       },
     });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  try {
+export const PATCH = withApiHandler<{ params: { id: string } }>(
+  { routeName: "PATCH /api/applications/[id]", isMutation: true },
+  async (request, { params }) => {
     const { id } = params;
     const body = await request.json();
     const validated = UpdateProfileSchema.parse(body);
 
     const app = db.getApplication(id);
     if (!app) {
-      return NextResponse.json({ success: false, error: `Application ${id} not found.` }, { status: 404 });
+      throw new NotFoundError(`Application ${id} not found.`);
     }
 
     if (
@@ -54,9 +51,8 @@ export async function PATCH(
       app.status !== "DOCUMENTS_PENDING" &&
       app.status !== "ADDITIONAL_INFO_REQUESTED"
     ) {
-      return NextResponse.json(
-        { success: false, error: `Profile cannot be edited when application is in '${app.status}' status.` },
-        { status: 400 }
+      throw new IllegalTransitionError(
+        `Profile cannot be edited when application is in '${app.status}' status.`
       );
     }
 
@@ -99,10 +95,5 @@ export async function PATCH(
     });
 
     return NextResponse.json({ success: true, data: updated });
-  } catch (err: any) {
-    const errorMsg = Array.isArray(err?.errors)
-      ? err.errors.map((e: any) => `${e.path?.join(".")}: ${e.message}`).join("; ")
-      : err.message || "Profile update failed";
-    return NextResponse.json({ success: false, error: errorMsg }, { status: 400 });
   }
-}
+);

@@ -3,22 +3,29 @@ import { db } from "@/lib/db/store";
 import { DigiLockerConsentSchema } from "@/lib/validations";
 import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
 import { generateConsentSignature } from "@/lib/utils/crypto";
+import { withApiHandler } from "@/lib/api/handler";
+import {
+  ConsentRequiredError,
+  NotFoundError,
+  UpstreamGatewayError,
+} from "@/lib/api/errors";
 import { ConsentArtifact } from "@/types";
 
-export async function POST(request: Request) {
-  try {
+export const POST = withApiHandler(
+  {
+    routeName: "POST /api/digilocker/consent",
+    isMutation: true,
+    supportIdempotency: true,
+  },
+  async (request, _ctx, meta) => {
     const body = await request.json();
     const validated = DigiLockerConsentSchema.parse(body);
 
     const app = db.getApplication(validated.applicationId);
     if (!app) {
-      return NextResponse.json(
-        { success: false, error: `Application ${validated.applicationId} not found.` },
-        { status: 404 }
-      );
+      throw new NotFoundError(`Application ${validated.applicationId} not found.`);
     }
 
-    // Handle optional sandbox chaos simulation modes cleanly via adapter
     if (validated.simulateError === "GATEWAY_TIMEOUT") {
       digiLockerAdapter.setSimulateDowntime(true);
       try {
@@ -38,10 +45,10 @@ export async function POST(request: Request) {
           actorId: "digilocker_gateway",
           actorName: "DigiLocker Gateway",
           action: "DIGILOCKER_GATEWAY_TIMEOUT",
-          details: { error: err.message, simulated: true },
-          ipAddress: "127.0.0.1",
+          details: { error: err.message, simulated: true, requestId: meta.requestId },
+          ipAddress: meta.clientIp,
         });
-        return NextResponse.json({ success: false, error: err.message }, { status: 503 });
+        throw new UpstreamGatewayError(err.message);
       }
     }
 
@@ -52,15 +59,16 @@ export async function POST(request: Request) {
         actorId: app.applicantId,
         actorName: app.profile.fullName || "Applicant",
         action: "DIGILOCKER_CONSENT_DENIED",
-        details: { reason: "Citizen cancelled or declined authorization in DigiLocker gateway", simulated: true },
-        ipAddress: "127.0.0.1",
-      });
-      return NextResponse.json(
-        {
-          success: false,
-          error: "DIGILOCKER_AUTH_DENIED: Citizen declined document sharing consent. No documents were fetched.",
+        details: {
+          reason: "Citizen cancelled or declined authorization in DigiLocker gateway",
+          simulated: true,
+          requestId: meta.requestId,
         },
-        { status: 403 }
+        ipAddress: meta.clientIp,
+      });
+      throw new ConsentRequiredError(
+        "DIGILOCKER_AUTH_DENIED: Citizen declined document sharing consent. No documents were fetched.",
+        "DIGILOCKER_AUTH_DENIED"
       );
     }
 
@@ -85,7 +93,7 @@ export async function POST(request: Request) {
       grantedAt: grantedAtIso,
       expiresAt: expiresAt.toISOString(),
       status: "ACTIVE",
-      ipAddress: "192.168.1.102 (Simulated Citizen Session)",
+      ipAddress: `${meta.clientIp} (Simulated Citizen Session)`,
       consentSignature: signature,
     };
 
@@ -98,10 +106,5 @@ export async function POST(request: Request) {
         application: updatedApp,
       },
     });
-  } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err.message || "Failed to register DigiLocker consent" },
-      { status: 400 }
-    );
   }
-}
+);

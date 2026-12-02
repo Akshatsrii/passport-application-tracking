@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
+import { withApiHandler } from "@/lib/api/handler";
 
-export async function GET(request: Request) {
-  try {
+export const GET = withApiHandler(
+  { routeName: "GET /api/audit-logs" },
+  async (request) => {
     const { searchParams } = new URL(request.url);
     const applicationId = searchParams.get("applicationId") || undefined;
 
@@ -13,9 +15,7 @@ export async function GET(request: Request) {
       success: true,
       count: logs.length,
       integrity,
-      data: [...logs].reverse(), // most recent first without mutating store
+      data: [...logs].reverse(),
     });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
+);
