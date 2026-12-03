@@ -102,6 +102,22 @@ export const ApplicationSlipModal: React.FC<ApplicationSlipModalProps> = ({
                 {application.profile.permanentAddress.state} - {application.profile.permanentAddress.pincode}
               </dd>
             </div>
+            {application.feePayment && (
+              <div>
+                <dt className="text-slate-400">Fee Payment (Simulated)</dt>
+                <dd className="font-semibold text-emerald-700 font-mono">
+                  ₹{application.feePayment.totalAmountInr} • {application.feePayment.transactionRef}
+                </dd>
+              </div>
+            )}
+            {application.appointment && (
+              <div>
+                <dt className="text-slate-400">PSK Appointment Slot</dt>
+                <dd className="font-semibold text-slate-800">
+                  {application.appointment.tokenNumber} • {application.appointment.slotDate} ({application.appointment.slotTime})
+                </dd>
+              </div>
+            )}
           </dl>
 
           {/* Verified Documents Attached */}

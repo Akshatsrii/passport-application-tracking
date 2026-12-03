@@ -130,6 +130,60 @@ export interface OperatorReviewRecord {
   checkedDocumentIds: string[];
 }
 
+export type PaymentMethod = "UPI_SIMULATED" | "NETBANKING_SIMULATED" | "CARD_SIMULATED";
+
+export interface FeePaymentRecord {
+  id: string;
+  applicationId: string;
+  baseFeeInr: number;
+  tatkaalSurchargeInr: number;
+  totalAmountInr: number;
+  currency: "INR";
+  method: PaymentMethod;
+  status: "PENDING" | "PAID_SIMULATED" | "REFUNDED_SIMULATED";
+  transactionRef: string;
+  paidAt?: string;
+  receiptChecksum: string;
+}
+
+export interface PskAppointment {
+  id: string;
+  applicationId: string;
+  pskCenter: string;
+  slotDate: string; // YYYY-MM-DD
+  slotTime: string; // e.g. "10:30 AM - 11:00 AM"
+  tokenNumber: string;
+  status: "SCHEDULED_SIMULATED" | "RESCHEDULED_SIMULATED" | "CANCELLED" | "COMPLETED_SIMULATED";
+  bookedAt: string;
+  updatedAt: string;
+}
+
+export interface PoliceVerificationCase {
+  caseId: string;
+  applicationId: string;
+  policeStation: string;
+  officerAssigned: string;
+  verificationMode: "PRE_POLICE_VERIFICATION" | "POST_POLICE_VERIFICATION_TATKAAL";
+  status:
+    | "INITIATED_SIMULATED"
+    | "FIELD_VISIT_SCHEDULED_SIMULATED"
+    | "CLEAR_SIMULATED"
+    | "ADVERSE_FLAGGED_SIMULATED";
+  initiatedAt: string;
+  updatedAt: string;
+}
+
+export interface ReadinessAssessment {
+  readinessScore: number; // 0-100
+  ecnrEligible: boolean;
+  ecnrBasis: string;
+  mandatoryDocsComplete: boolean;
+  feePaid: boolean;
+  appointmentBooked: boolean;
+  missingItems: string[];
+  recommendedAction: string;
+}
+
 export interface PassportApplication {
   id: string; // e.g. "APP-2026-88192"
   applicantId: string;
@@ -143,6 +197,9 @@ export interface PassportApplication {
   documents: ApplicationDocument[];
   consent?: ConsentArtifact;
   operatorReviews: OperatorReviewRecord[];
+  feePayment?: FeePaymentRecord;
+  appointment?: PskAppointment;
+  policeVerification?: PoliceVerificationCase;
   trackingNumber?: string; // Simulated India Post SpeedPost tracking
   estimatedCompletionDate?: string;
   rpoLocation: string; // e.g. "RPO New Delhi", "RPO Mumbai"

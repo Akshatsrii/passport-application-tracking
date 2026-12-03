@@ -152,3 +152,58 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications (read, created_at DESC);
+
+-- 7. Simulated Fee Payment Receipts Table
+CREATE TABLE IF NOT EXISTS fee_payments (
+  id                    VARCHAR(64) PRIMARY KEY,
+  application_id        VARCHAR(32) UNIQUE NOT NULL REFERENCES passport_applications(id) ON DELETE CASCADE,
+  base_fee_inr          INTEGER NOT NULL CHECK (base_fee_inr > 0),
+  tatkaal_surcharge_inr INTEGER NOT NULL DEFAULT 0,
+  total_amount_inr      INTEGER NOT NULL CHECK (total_amount_inr > 0),
+  currency              CHAR(3) NOT NULL DEFAULT 'INR',
+  method                VARCHAR(32) NOT NULL CHECK (
+    method IN ('UPI_SIMULATED', 'NETBANKING_SIMULATED', 'CARD_SIMULATED')
+  ),
+  status                VARCHAR(32) NOT NULL CHECK (
+    status IN ('PENDING', 'PAID_SIMULATED', 'REFUNDED_SIMULATED')
+  ),
+  transaction_ref       VARCHAR(64) UNIQUE NOT NULL,
+  paid_at               TIMESTAMPTZ,
+  receipt_checksum      CHAR(64) NOT NULL
+);
+
+-- 8. PSK / POPSK Appointment Bookings Table
+CREATE TABLE IF NOT EXISTS psk_appointments (
+  id              VARCHAR(64) PRIMARY KEY,
+  application_id  VARCHAR(32) UNIQUE NOT NULL REFERENCES passport_applications(id) ON DELETE CASCADE,
+  psk_center      VARCHAR(128) NOT NULL,
+  slot_date       DATE NOT NULL,
+  slot_time       VARCHAR(32) NOT NULL,
+  token_number    VARCHAR(24) NOT NULL,
+  status          VARCHAR(32) NOT NULL CHECK (
+    status IN ('SCHEDULED_SIMULATED', 'RESCHEDULED_SIMULATED', 'CANCELLED', 'COMPLETED_SIMULATED')
+  ),
+  booked_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 9. Police Verification Tracking Cases Table
+CREATE TABLE IF NOT EXISTS police_verification_cases (
+  case_id           VARCHAR(64) PRIMARY KEY,
+  application_id    VARCHAR(32) UNIQUE NOT NULL REFERENCES passport_applications(id) ON DELETE CASCADE,
+  police_station    VARCHAR(128) NOT NULL,
+  officer_assigned  VARCHAR(128) NOT NULL,
+  verification_mode VARCHAR(48) NOT NULL CHECK (
+    verification_mode IN ('PRE_POLICE_VERIFICATION', 'POST_POLICE_VERIFICATION_TATKAAL')
+  ),
+  status            VARCHAR(40) NOT NULL CHECK (
+    status IN (
+      'INITIATED_SIMULATED',
+      'FIELD_VISIT_SCHEDULED_SIMULATED',
+      'CLEAR_SIMULATED',
+      'ADVERSE_FLAGGED_SIMULATED'
+    )
+  ),
+  initiated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

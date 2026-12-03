@@ -10,9 +10,13 @@ import {
   ConsentArtifact,
   ApplicationDocument,
   OperatorReviewRecord,
+  FeePaymentRecord,
+  PaymentMethod,
+  PskAppointment,
 } from "@/types";
 import { computeAuditChecksum, sha256 } from "@/lib/utils/crypto";
 import { canTransition } from "@/lib/state-machine/transitions";
+import { calculatePassportFee } from "@/lib/domain/fee-calculator";
 import { IApplicationRepository, OperatorReviewInput } from "./repository";
 import {
   IllegalTransitionError,
@@ -209,6 +213,30 @@ const INITIAL_DATA: DatabaseSchema = {
         },
       ],
       operatorReviews: [],
+      feePayment: {
+        id: "pay-88192-001",
+        applicationId: "APP-2026-88192",
+        baseFeeInr: 1500,
+        tatkaalSurchargeInr: 0,
+        totalAmountInr: 1500,
+        currency: "INR",
+        method: "UPI_SIMULATED",
+        status: "PAID_SIMULATED",
+        transactionRef: "TXN-SIM-20261120-8819",
+        paidAt: "2026-11-20T11:40:00Z",
+        receiptChecksum: sha256("APP-2026-88192:1500:TXN-SIM-20261120-8819"),
+      },
+      appointment: {
+        id: "apt-88192-001",
+        applicationId: "APP-2026-88192",
+        pskCenter: "PSK Herald House, ITO, New Delhi",
+        slotDate: "2026-12-08",
+        slotTime: "10:30 AM - 11:00 AM",
+        tokenNumber: "DEL-A-042",
+        status: "SCHEDULED_SIMULATED",
+        bookedAt: "2026-11-20T11:42:00Z",
+        updatedAt: "2026-11-20T11:42:00Z",
+      },
     },
     "APP-2026-44120": {
       id: "APP-2026-44120",
@@ -440,6 +468,20 @@ class MemoryStore implements IApplicationRepository {
     }
 
     if (toStatus === "POLICE_VERIFICATION_SIMULATED") {
+      const isTatkaal =
+        app.serviceType === "FRESH_TATKAAL" || app.serviceType === "REISSUE_TATKAAL";
+      app.policeVerification = {
+        caseId: `PV-${app.id.slice(-5)}-${Date.now().toString().slice(-4)}`,
+        applicationId: id,
+        policeStation: app.profile.permanentAddress.policeStation,
+        officerAssigned: "Inspector R.K. Deshmukh (Simulated)",
+        verificationMode: isTatkaal
+          ? "POST_POLICE_VERIFICATION_TATKAAL"
+          : "PRE_POLICE_VERIFICATION",
+        status: "INITIATED_SIMULATED",
+        initiatedAt: now,
+        updatedAt: now,
+      };
       this.createNotification({
         applicationId: id,
         channel: "SMS_SIMULATED",
@@ -450,6 +492,14 @@ class MemoryStore implements IApplicationRepository {
     }
 
     if (toStatus === "PASSPORT_PRINTED_SIMULATED") {
+      if (app.policeVerification) {
+        app.policeVerification.status = "CLEAR_SIMULATED";
+        app.policeVerification.updatedAt = now;
+      }
+      if (app.appointment && app.appointment.status !== "CANCELLED") {
+        app.appointment.status = "COMPLETED_SIMULATED";
+        app.appointment.updatedAt = now;
+      }
       this.createNotification({
         applicationId: id,
         channel: "IN_APP",
@@ -702,7 +752,7 @@ class MemoryStore implements IApplicationRepository {
 
   addManualDocument(id: string, doc: ApplicationDocument, actorName: string): PassportApplication {
     const app = this.getApplication(id);
-    if (!app) throw new Error(`Application ${id} not found.`);
+    if (!app) throw new NotFoundError(`Application ${id} not found.`);
 
     const existingIdx = app.documents.findIndex(
       (d) => d.documentType === doc.documentType && d.source === "MANUAL_UPLOAD"
@@ -733,6 +783,127 @@ class MemoryStore implements IApplicationRepository {
     this.data.applications[id] = app;
     this.persist();
     return app;
+  }
+
+  // --- Fee Payment & PSK Appointments (Simulated) ---
+  recordFeePayment(
+    id: string,
+    method: PaymentMethod
+  ): { payment: FeePaymentRecord; application: PassportApplication } {
+    const app = this.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+
+    if (app.feePayment?.status === "PAID_SIMULATED") {
+      throw new IllegalTransitionError(`Application ${id} fee is already paid (${app.feePayment.transactionRef}).`);
+    }
+
+    const breakdown = calculatePassportFee(app.serviceType, app.bookletType);
+    const now = new Date().toISOString();
+    const txnRef = `TXN-SIM-${Date.now().toString().slice(-8)}`;
+    const payment: FeePaymentRecord = {
+      id: `pay-${id.slice(-5)}-${Date.now().toString().slice(-4)}`,
+      applicationId: id,
+      baseFeeInr: breakdown.baseFeeInr,
+      tatkaalSurchargeInr: breakdown.tatkaalSurchargeInr,
+      totalAmountInr: breakdown.totalAmountInr,
+      currency: "INR",
+      method,
+      status: "PAID_SIMULATED",
+      transactionRef: txnRef,
+      paidAt: now,
+      receiptChecksum: sha256(`${id}:${breakdown.totalAmountInr}:${txnRef}:${now}`),
+    };
+
+    app.feePayment = payment;
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName: app.profile.fullName,
+      action: "FEE_PAYMENT_COMPLETED_SIMULATED",
+      details: {
+        amountInr: payment.totalAmountInr,
+        method,
+        transactionRef: txnRef,
+        receiptChecksum: payment.receiptChecksum,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.createNotification({
+      applicationId: id,
+      channel: "EMAIL_SIMULATED",
+      recipient: app.profile.email,
+      title: `Fee Receipt ₹${payment.totalAmountInr} (Simulated)`,
+      message: `Simulated payment of ₹${payment.totalAmountInr} via ${method.replace("_SIMULATED", "")} succeeded for ${id}. Ref: ${txnRef}.`,
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return { payment, application: app };
+  }
+
+  bookAppointment(
+    id: string,
+    pskCenter: string,
+    slotDate: string,
+    slotTime: string
+  ): { appointment: PskAppointment; application: PassportApplication } {
+    const app = this.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+
+    const now = new Date().toISOString();
+    const isReschedule = !!app.appointment && app.appointment.status !== "CANCELLED";
+    const tokenSuffix = Math.floor(100 + Math.random() * 900);
+    const appointment: PskAppointment = {
+      id: app.appointment?.id || `apt-${id.slice(-5)}-${Date.now().toString().slice(-4)}`,
+      applicationId: id,
+      pskCenter,
+      slotDate,
+      slotTime,
+      tokenNumber: `PSK-${tokenSuffix}`,
+      status: isReschedule ? "RESCHEDULED_SIMULATED" : "SCHEDULED_SIMULATED",
+      bookedAt: app.appointment?.bookedAt || now,
+      updatedAt: now,
+    };
+
+    app.appointment = appointment;
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName: app.profile.fullName,
+      action: isReschedule
+        ? "PSK_APPOINTMENT_RESCHEDULED_SIMULATED"
+        : "PSK_APPOINTMENT_BOOKED_SIMULATED",
+      details: {
+        pskCenter,
+        slotDate,
+        slotTime,
+        tokenNumber: appointment.tokenNumber,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.createNotification({
+      applicationId: id,
+      channel: "SMS_SIMULATED",
+      recipient: app.profile.phone,
+      title: isReschedule ? "PSK Slot Rescheduled (Simulated)" : "PSK Slot Confirmed (Simulated)",
+      message: `Appointment ${appointment.tokenNumber} confirmed at ${pskCenter} on ${slotDate} (${slotTime}).`,
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return { appointment, application: app };
   }
 
   // --- Audit Trail ---

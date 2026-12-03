@@ -302,10 +302,36 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
               </p>
             </div>
 
-            <div className="text-xs text-slate-500">
-              {activeApp.submittedAt
-                ? `Submitted ${new Date(activeApp.submittedAt).toLocaleDateString()}`
-                : "Not submitted yet"}
+            <div className="text-xs text-slate-500 flex flex-col sm:items-end gap-1">
+              <span>
+                {activeApp.submittedAt
+                  ? `Submitted ${new Date(activeApp.submittedAt).toLocaleDateString()}`
+                  : "Not submitted yet"}
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                    activeApp.feePayment?.status === "PAID_SIMULATED"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-slate-100 text-slate-600 border-slate-200"
+                  }`}
+                >
+                  {activeApp.feePayment?.status === "PAID_SIMULATED"
+                    ? `Fee Paid ₹${activeApp.feePayment.totalAmountInr}`
+                    : "Fee Unpaid"}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                    activeApp.appointment
+                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      : "bg-slate-100 text-slate-600 border-slate-200"
+                  }`}
+                >
+                  {activeApp.appointment
+                    ? `Slot: ${activeApp.appointment.tokenNumber}`
+                    : "No PSK Slot"}
+                </span>
+              </div>
             </div>
           </div>
 

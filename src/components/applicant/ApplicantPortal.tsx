@@ -11,8 +11,13 @@ import { DigiLockerModal } from "./DigiLockerModal";
 import { CertificateModal } from "./CertificateModal";
 import { ApplicationSlipModal } from "./ApplicationSlipModal";
 import { ManualDocumentModal } from "./ManualDocumentModal";
+import { PaymentAppointmentModal } from "./PaymentAppointmentModal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
+import {
+  calculatePassportFee,
+  evaluateApplicationReadiness,
+} from "@/lib/domain/fee-calculator";
 import {
   ShieldCheck,
   AlertCircle,
@@ -28,6 +33,9 @@ import {
   FileCheck2,
   Save,
   X,
+  CreditCard,
+  Calendar,
+  Award,
 } from "lucide-react";
 
 interface ApplicantPortalProps {
@@ -55,6 +63,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [selectedDocForModal, setSelectedDocForModal] = useState<ApplicationDocument | null>(null);
   const [isArnModalOpen, setIsArnModalOpen] = useState(false);
+  const [payAptModalMode, setPayAptModalMode] = useState<"payment" | "appointment" | null>(null);
   const [resubmitNote, setResubmitNote] = useState("");
 
   const currentApp = applications.find((a) => a.id === selectedAppId) || applications[0];
@@ -320,6 +329,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   ].includes(currentApp.status);
 
   const latestReview = currentApp.operatorReviews[currentApp.operatorReviews.length - 1];
+  const readiness = evaluateApplicationReadiness(currentApp);
+  const feeBreakdown = calculatePassportFee(currentApp.serviceType, currentApp.bookletType);
 
   const initials = currentApp.profile.fullName
     .split(" ")
@@ -615,10 +626,113 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
               )}
             </div>
           )}
+
+          {/* Fee Payment & PSK Appointment Card */}
+          <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs text-xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <span className="font-semibold text-slate-900 uppercase tracking-wider text-[11px]">
+                Fee &amp; PSK Slot (Simulated)
+              </span>
+              <span className="font-mono font-bold text-slate-900">
+                ₹{feeBreakdown.totalAmountInr}
+              </span>
+            </div>
+
+            {/* Fee Status */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <CreditCard className="w-4 h-4 text-slate-500 shrink-0" />
+                <div className="truncate">
+                  <div className="font-medium text-slate-800">
+                    {currentApp.feePayment?.status === "PAID_SIMULATED"
+                      ? `Paid ₹${currentApp.feePayment.totalAmountInr}`
+                      : "Application Fee Pending"}
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono truncate">
+                    {currentApp.feePayment?.transactionRef ||
+                      `Base ₹${feeBreakdown.baseFeeInr}${
+                        feeBreakdown.tatkaalSurchargeInr > 0
+                          ? ` + Tatkaal ₹${feeBreakdown.tatkaalSurchargeInr}`
+                          : ""
+                      }`}
+                  </div>
+                </div>
+              </div>
+              {currentApp.feePayment?.status === "PAID_SIMULATED" ? (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  Paid
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPayAptModalMode("payment")}
+                  className="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
+                >
+                  Pay Fee
+                </button>
+              )}
+            </div>
+
+            {/* PSK Appointment Status */}
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+                <div className="truncate">
+                  <div className="font-medium text-slate-800 truncate">
+                    {currentApp.appointment
+                      ? `${currentApp.appointment.tokenNumber} • ${currentApp.appointment.slotDate}`
+                      : "No PSK Slot Booked"}
+                  </div>
+                  <div className="text-[10px] text-slate-500 truncate">
+                    {currentApp.appointment
+                      ? `${currentApp.appointment.pskCenter} (${currentApp.appointment.slotTime})`
+                      : "Select PSK biometric center"}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayAptModalMode("appointment")}
+                className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-medium shrink-0"
+              >
+                {currentApp.appointment ? "Reschedule" : "Book Slot"}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Right: Document Checklist & Verification */}
         <div className="lg:col-span-2 space-y-4">
+          {/* Readiness & ECNR Eligibility Banner */}
+          <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="space-y-1 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-slate-900 flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-blue-600" />
+                  Readiness: {readiness.readinessScore}%
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                    readiness.ecnrEligible
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-slate-100 text-slate-600 border-slate-200"
+                  }`}
+                >
+                  {readiness.ecnrEligible ? "Non-ECR (ECNR) Eligible" : "ECNR Pending Class X"}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Next step: <span className="text-slate-700 font-medium">{readiness.recommendedAction}</span>
+              </p>
+            </div>
+            <div className="w-full sm:w-32 bg-slate-100 h-2 rounded-full overflow-hidden shrink-0">
+              <div
+                className="h-full bg-slate-900 transition-all duration-300"
+                style={{ width: `${readiness.readinessScore}%` }}
+              />
+            </div>
+          </div>
+
           <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
               <div>
@@ -895,6 +1009,13 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         isOpen={isArnModalOpen}
         application={currentApp}
         onClose={() => setIsArnModalOpen(false)}
+      />
+
+      <PaymentAppointmentModal
+        mode={payAptModalMode}
+        application={currentApp}
+        onClose={() => setPayAptModalMode(null)}
+        onCompleted={onRefresh}
       />
 
       <ConfirmDialog

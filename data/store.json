@@ -104,7 +104,31 @@
           }
         }
       ],
-      "operatorReviews": []
+      "operatorReviews": [],
+      "feePayment": {
+        "id": "pay-88192-001",
+        "applicationId": "APP-2026-88192",
+        "baseFeeInr": 1500,
+        "tatkaalSurchargeInr": 0,
+        "totalAmountInr": 1500,
+        "currency": "INR",
+        "method": "UPI_SIMULATED",
+        "status": "PAID_SIMULATED",
+        "transactionRef": "TXN-SIM-20261120-8819",
+        "paidAt": "2026-11-20T11:40:00Z",
+        "receiptChecksum": "e0a42f00e1ae6f1f3d6a29d0260da574ef20fdf49698e5cd1c887b5252347d11"
+      },
+      "appointment": {
+        "id": "apt-88192-001",
+        "applicationId": "APP-2026-88192",
+        "pskCenter": "PSK Herald House, ITO, New Delhi",
+        "slotDate": "2026-12-08",
+        "slotTime": "10:30 AM - 11:00 AM",
+        "tokenNumber": "DEL-A-042",
+        "status": "SCHEDULED_SIMULATED",
+        "bookedAt": "2026-11-20T11:42:00Z",
+        "updatedAt": "2026-11-20T11:42:00Z"
+      }
     },
     "APP-2026-44120": {
       "id": "APP-2026-44120",

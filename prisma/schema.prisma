@@ -1,0 +1,228 @@
+// ============================================================================
+// PassportAssist — Prisma ORM Schema (PostgreSQL Target)
+// Models the complete workflow state machine, DigiLocker consent artifacts,
+// verified documents, operator reviews, fee payments, PSK appointments,
+// police verification cases, and tamper-evident audit ledger.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  DRAFT
+  DOCUMENTS_PENDING
+  CONSENT_GRANTED
+  DOCUMENTS_FETCHED
+  SUBMITTED
+  UNDER_OPERATOR_REVIEW
+  ADDITIONAL_INFO_REQUESTED
+  APPROVED
+  REJECTED
+  POLICE_VERIFICATION_SIMULATED
+  PASSPORT_PRINTED_SIMULATED
+  DISPATCHED_SIMULATED
+}
+
+enum PassportServiceType {
+  FRESH_NORMAL
+  FRESH_TATKAAL
+  REISSUE_NORMAL
+  REISSUE_TATKAAL
+}
+
+enum BookletType {
+  PAGES_36
+  PAGES_60
+}
+
+enum DocumentType {
+  AADHAAR
+  CLASS_X_CERTIFICATE
+  DRIVING_LICENSE
+  PAN_CARD
+  ELECTRICITY_BILL
+}
+
+enum DocumentSource {
+  DIGILOCKER
+  MANUAL_UPLOAD
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  MISMATCH_FLAGGED
+  REJECTED
+}
+
+enum ConsentStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum ActorRole {
+  APPLICANT
+  OPERATOR
+  SYSTEM
+  DIGILOCKER_MOCK
+}
+
+model PassportApplication {
+  id                      String              @id
+  applicantId             String
+  serviceType             PassportServiceType
+  bookletType             BookletType         @default(PAGES_36)
+  status                  ApplicationStatus   @default(DRAFT)
+  rpoLocation             String
+  trackingNumber          String?
+  estimatedCompletionDate DateTime?
+  profileJson             Json                // PII-masked demographic profile
+  flagsJson               Json                @default("{}")
+  submittedAt             DateTime?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  documents               ApplicationDocument[]
+  consent                 ConsentArtifact?
+  operatorReviews         OperatorReview[]
+  feePayment              FeePayment?
+  appointment             PskAppointment?
+  policeVerification      PoliceVerificationCase?
+  auditLogs               AuditLog[]
+  notifications           Notification[]
+
+  @@index([status])
+  @@index([applicantId])
+  @@index([updatedAt(sort: Desc)])
+}
+
+model ConsentArtifact {
+  id                    String              @id
+  applicationId         String              @unique
+  application           PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  citizenAadhaarMasked  String
+  purpose               String
+  scopes                DocumentType[]
+  validityMinutes       Int
+  grantedAt             DateTime
+  expiresAt             DateTime
+  status                ConsentStatus       @default(ACTIVE)
+  revokedAt             DateTime?
+  ipAddress             String
+  consentSignature      String              // SHA-256 HMAC signature
+}
+
+model ApplicationDocument {
+  id                    String              @id
+  applicationId         String
+  application           PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  documentType          DocumentType
+  title                 String
+  source                DocumentSource
+  uri                   String?
+  issuer                String
+  issueDate             DateTime?
+  documentNumberMasked  String?
+  verificationStatus    VerificationStatus  @default(PENDING)
+  verificationNotes     String?
+  verifiedAt            DateTime?
+  checksumSha256        String
+  metadataJson          Json                @default("{}")
+
+  @@index([applicationId])
+}
+
+model OperatorReview {
+  id                  String              @id
+  applicationId       String
+  application         PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  operatorId          String
+  operatorName        String
+  decision            String              // APPROVED | REJECTED | ADDITIONAL_INFO_REQUESTED
+  remarks             String
+  checkedDocumentIds  String[]
+  reviewedAt          DateTime            @default(now())
+
+  @@index([applicationId])
+}
+
+model FeePayment {
+  id                    String              @id
+  applicationId         String              @unique
+  application           PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  baseFeeInr            Int
+  tatkaalSurchargeInr   Int                 @default(0)
+  totalAmountInr        Int
+  currency              String              @default("INR")
+  method                String
+  status                String              @default("PAID_SIMULATED")
+  transactionRef        String              @unique
+  paidAt                DateTime?
+  receiptChecksum       String
+}
+
+model PskAppointment {
+  id              String              @id
+  applicationId   String              @unique
+  application     PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  pskCenter       String
+  slotDate        String
+  slotTime        String
+  tokenNumber     String
+  status          String              @default("SCHEDULED_SIMULATED")
+  bookedAt        DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+model PoliceVerificationCase {
+  caseId            String              @id
+  applicationId     String              @unique
+  application       PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  policeStation     String
+  officerAssigned   String
+  verificationMode  String
+  status            String              @default("INITIATED_SIMULATED")
+  initiatedAt       DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model AuditLog {
+  id              String               @id
+  applicationId   String?
+  application     PassportApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  timestamp       DateTime             @default(now())
+  actorRole       ActorRole
+  actorId         String
+  actorName       String
+  action          String
+  previousStatus  ApplicationStatus?
+  newStatus       ApplicationStatus?
+  detailsJson     Json                 @default("{}")
+  ipAddress       String
+  prevChecksum    String
+  checksum        String
+
+  @@index([applicationId])
+  @@index([timestamp(sort: Desc)])
+}
+
+model Notification {
+  id              String              @id
+  applicationId   String
+  application     PassportApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  channel         String
+  recipient       String
+  title           String
+  message         String
+  createdAt       DateTime            @default(now())
+  read            Boolean             @default(false)
+
+  @@index([read, createdAt(sort: Desc)])
+}

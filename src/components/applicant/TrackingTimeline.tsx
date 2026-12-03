@@ -132,6 +132,29 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
         <StatusBadge status={currentStatus} size="md" />
       </div>
 
+      {/* Police Verification Case Card */}
+      {application.policeVerification && (
+        <div className="mt-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="space-y-0.5">
+            <div className="font-semibold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-teal-600" />
+              <span>Police Verification Case: {application.policeVerification.caseId}</span>
+              <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200">
+                {application.policeVerification.status.replace(/_/g, " ")}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 pl-6">
+              {application.policeVerification.policeStation} •{" "}
+              {application.policeVerification.officerAssigned} (
+              {application.policeVerification.verificationMode.replace(/_/g, " ")})
+            </p>
+          </div>
+          <span className="text-[10px] font-mono text-slate-400 pl-6 sm:pl-0">
+            Updated {new Date(application.policeVerification.updatedAt).toLocaleDateString()}
+          </span>
+        </div>
+      )}
+
       {/* Dispatched India Post Banner */}
       {application.trackingNumber && (
         <div className="mt-4 p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

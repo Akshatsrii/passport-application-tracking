@@ -6,6 +6,9 @@ import {
   ActorRole,
   ConsentArtifact,
   ApplicationDocument,
+  FeePaymentRecord,
+  PaymentMethod,
+  PskAppointment,
 } from "@/types";
 
 export interface AuditIntegrityReport {
@@ -48,6 +51,13 @@ export interface IApplicationRepository {
   revokeConsent(id: string, actorName: string): PassportApplication;
   addDocuments(id: string, docs: ApplicationDocument[], actorName: string): PassportApplication;
   addManualDocument(id: string, doc: ApplicationDocument, actorName: string): PassportApplication;
+  recordFeePayment(id: string, method: PaymentMethod): { payment: FeePaymentRecord; application: PassportApplication };
+  bookAppointment(
+    id: string,
+    pskCenter: string,
+    slotDate: string,
+    slotTime: string
+  ): { appointment: PskAppointment; application: PassportApplication };
   getAuditLogs(applicationId?: string): AuditLog[];
   appendAuditLog(
     entry: Omit<AuditLog, "id" | "timestamp" | "checksum" | "prevChecksum">

@@ -91,3 +91,13 @@ export const OperatorReviewSchema = z.object({
   remarks: z.string().min(5, "Operator remarks must be at least 5 characters long"),
   checkedDocumentIds: z.array(z.string()).default([]),
 });
+
+export const FeePaymentSchema = z.object({
+  method: z.enum(["UPI_SIMULATED", "NETBANKING_SIMULATED", "CARD_SIMULATED"]),
+});
+
+export const BookAppointmentSchema = z.object({
+  pskCenter: z.string().min(3, "PSK center selection is required"),
+  slotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Slot date must be in YYYY-MM-DD format"),
+  slotTime: z.string().min(3, "Time slot is required"),
+});
