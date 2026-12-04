@@ -12,6 +12,7 @@ import { CertificateModal } from "./CertificateModal";
 import { ApplicationSlipModal } from "./ApplicationSlipModal";
 import { ManualDocumentModal } from "./ManualDocumentModal";
 import { PaymentAppointmentModal } from "./PaymentAppointmentModal";
+import { AiVerificationPanel } from "../ai/AiVerificationPanel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -980,6 +981,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
               )}
             </div>
           </div>
+
+          {/* AI Verification Agent Panel */}
+          <AiVerificationPanel application={currentApp} onRefresh={onRefresh} />
         </div>
       </div>
 

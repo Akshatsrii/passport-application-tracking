@@ -184,6 +184,29 @@ export interface ReadinessAssessment {
   recommendedAction: string;
 }
 
+export interface AiVerificationCheck {
+  id: string;
+  category: "CRYPTOGRAPHY" | "IDENTITY" | "DATE_OF_BIRTH" | "ADDRESS" | "CONSENT" | "ELIGIBILITY";
+  label: string;
+  status: "PASS" | "WARN" | "FAIL";
+  confidence: number; // 0-100
+  detail: string;
+}
+
+export interface AiVerificationReport {
+  id: string;
+  applicationId: string;
+  agentModel: string;
+  ranAt: string;
+  overallVerdict: "AUTO_RECOMMEND_APPROVE" | "RECOMMEND_MANUAL_CHECK" | "RECOMMEND_CLARIFICATION" | "INCOMPLETE_BUNDLE";
+  riskLevel: "LOW" | "MEDIUM" | "HIGH";
+  confidenceScore: number; // 0-100
+  nameSimilarityScore: number; // 0-100
+  summary: string;
+  suggestedOperatorRemarks: string;
+  checks: AiVerificationCheck[];
+}
+
 export interface PassportApplication {
   id: string; // e.g. "APP-2026-88192"
   applicantId: string;
@@ -200,6 +223,7 @@ export interface PassportApplication {
   feePayment?: FeePaymentRecord;
   appointment?: PskAppointment;
   policeVerification?: PoliceVerificationCase;
+  aiVerification?: AiVerificationReport;
   trackingNumber?: string; // Simulated India Post SpeedPost tracking
   estimatedCompletionDate?: string;
   rpoLocation: string; // e.g. "RPO New Delhi", "RPO Mumbai"

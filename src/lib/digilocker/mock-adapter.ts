@@ -5,7 +5,7 @@ import {
   DigiLockerDocumentItem,
   DigiLockerPullResult,
 } from "./types";
-import { DocumentType } from "@/types";
+import { DocumentType, PassportApplication } from "@/types";
 import { sha256 } from "@/lib/utils/crypto";
 
 interface MockCitizenStore {
@@ -282,17 +282,190 @@ export class MockDigiLockerAdapter implements IDigiLockerAdapter {
     };
   }
 
+  // Helper to dynamically register a sandbox locker for ANY newly created applicant
+  registerDynamicApplicantLocker(
+    app: PassportApplication,
+    simulateNameVariation: boolean = false
+  ): string {
+    const key = `app-${app.id}-${simulateNameVariation ? "var" : "clean"}`;
+    const last4 = app.profile.aadhaarNumberMasked.slice(-4) || "0000";
+    const fullAddress = `${app.profile.permanentAddress.street}, ${app.profile.permanentAddress.city}, ${app.profile.permanentAddress.state} ${app.profile.permanentAddress.pincode}`;
+    const genderLabel =
+      app.profile.gender === "MALE"
+        ? "Male"
+        : app.profile.gender === "FEMALE"
+        ? "Female"
+        : "Other";
+
+    const nameParts = app.profile.fullName.trim().split(/\s+/);
+    const middleInitialName =
+      nameParts.length >= 2
+        ? `${nameParts[0]} ${app.profile.emergencyContact.name.split(" ")[0] || "Kumar"} ${nameParts.slice(1).join(" ")}`
+        : `${app.profile.fullName} Kumar`;
+
+    const classXName = simulateNameVariation ? middleInitialName : app.profile.fullName;
+
+    MOCK_CITIZENS[key] = {
+      citizenId: `DL-IND-${app.id.slice(-5)}`,
+      citizenName: app.profile.fullName,
+      aadhaarMasked: app.profile.aadhaarNumberMasked,
+      dob: app.profile.dateOfBirth,
+      gender: genderLabel,
+      address: fullAddress,
+      documents: [
+        {
+          item: {
+            uri: `digilocker://in.gov.uidai/adhr/${last4}`,
+            name: "Aadhaar Card",
+            documentType: "AADHAAR",
+            type: "Identity & Address Document",
+            size: 144200,
+            date: "2021-04-10",
+            issuer: "Unique Identification Authority of India (UIDAI)",
+            issuerId: "in.gov.uidai",
+            mimeType: "application/pdf",
+            description: `Digitally signed e-Aadhaar verified for ${app.profile.fullName}.`,
+          },
+          pull: {
+            uri: `digilocker://in.gov.uidai/adhr/${last4}`,
+            documentType: "AADHAAR",
+            title: "e-Aadhaar Identity & Address Verification Record",
+            issuer: "UIDAI, Government of India",
+            issuedAt: "2021-04-10T10:00:00Z",
+            documentNumberMasked: app.profile.aadhaarNumberMasked,
+            isDigitallySigned: true,
+            signatureAlgorithm: "SHA256withRSA",
+            issuerCertThumbprint: sha256(`CERT-UIDAI-${app.id}`).slice(0, 40).toUpperCase(),
+            checksumSha256: sha256(`UIDAI-${app.id}-${app.profile.fullName}-${last4}`),
+            demographicData: {
+              fullName: app.profile.fullName,
+              dateOfBirth: app.profile.dateOfBirth,
+              gender: genderLabel,
+              address: fullAddress,
+              fatherOrSpouseName: app.profile.emergencyContact.name,
+            },
+          },
+        },
+        {
+          item: {
+            uri: `digilocker://in.gov.cbse/cert/2015/${last4}`,
+            name: "Class X Passing Certificate & Marksheet",
+            documentType: "CLASS_X_CERTIFICATE",
+            type: "Educational / Date of Birth Proof",
+            size: 214500,
+            date: "2015-05-25",
+            issuer: "Central Board of Secondary Education (CBSE)",
+            issuerId: "in.gov.cbse",
+            mimeType: "application/pdf",
+            description: `Verified Grade 10 Matriculation Certificate (${classXName}).`,
+          },
+          pull: {
+            uri: `digilocker://in.gov.cbse/cert/2015/${last4}`,
+            documentType: "CLASS_X_CERTIFICATE",
+            title: "CBSE Class X School Examination Certificate",
+            issuer: "Central Board of Secondary Education, Delhi",
+            issuedAt: "2015-05-25T14:30:00Z",
+            documentNumberMasked: `CBSE-2015-XXXX-${last4}`,
+            isDigitallySigned: true,
+            signatureAlgorithm: "SHA256withRSA",
+            issuerCertThumbprint: sha256(`CERT-CBSE-${app.id}`).slice(0, 40).toUpperCase(),
+            checksumSha256: sha256(`CBSE-${app.id}-${classXName}-${app.profile.dateOfBirth}`),
+            demographicData: {
+              fullName: classXName,
+              dateOfBirth: app.profile.dateOfBirth,
+              gender: genderLabel,
+              address: `${app.profile.permanentAddress.city} Examination Region`,
+              fatherOrSpouseName: app.profile.emergencyContact.name,
+            },
+          },
+        },
+        {
+          item: {
+            uri: `digilocker://in.gov.incometax/panc/${last4}`,
+            name: "PAN Verification Record",
+            documentType: "PAN_CARD",
+            type: "Financial & Identity Document",
+            size: 108400,
+            date: "2018-07-12",
+            issuer: "Income Tax Department",
+            issuerId: "in.gov.incometax",
+            mimeType: "application/pdf",
+            description: "Permanent Account Number verification record.",
+          },
+          pull: {
+            uri: `digilocker://in.gov.incometax/panc/${last4}`,
+            documentType: "PAN_CARD",
+            title: "Income Tax Department e-PAN Record",
+            issuer: "Income Tax Department, Govt of India",
+            issuedAt: "2018-07-12T11:15:00Z",
+            documentNumberMasked: `ABCPS****${last4.slice(-1) || "K"}`,
+            isDigitallySigned: true,
+            signatureAlgorithm: "SHA256withRSA",
+            issuerCertThumbprint: sha256(`CERT-PAN-${app.id}`).slice(0, 40).toUpperCase(),
+            checksumSha256: sha256(`PAN-${app.id}-${app.profile.fullName}`),
+            demographicData: {
+              fullName: app.profile.fullName,
+              dateOfBirth: app.profile.dateOfBirth,
+              gender: genderLabel,
+              address: app.profile.permanentAddress.city,
+              fatherOrSpouseName: app.profile.emergencyContact.name,
+            },
+          },
+        },
+        {
+          item: {
+            uri: `digilocker://in.gov.power/bill/${last4}`,
+            name: "Electricity Bill (Present Address)",
+            documentType: "ELECTRICITY_BILL",
+            type: "Utility & Address Proof",
+            size: 95400,
+            date: "2026-11-10",
+            issuer: `${app.profile.permanentAddress.state} Power Distribution Co.`,
+            issuerId: "in.gov.power",
+            mimeType: "application/pdf",
+            description: "Recent residential electricity billing statement.",
+          },
+          pull: {
+            uri: `digilocker://in.gov.power/bill/${last4}`,
+            documentType: "ELECTRICITY_BILL",
+            title: "Electricity Billing Proof of Residence",
+            issuer: `${app.profile.permanentAddress.state} Power Distribution Co.`,
+            issuedAt: "2026-11-10T08:00:00Z",
+            documentNumberMasked: `CA-90${last4}XXXX`,
+            isDigitallySigned: true,
+            signatureAlgorithm: "SHA256withRSA",
+            issuerCertThumbprint: sha256(`CERT-BILL-${app.id}`).slice(0, 40).toUpperCase(),
+            checksumSha256: sha256(`BILL-${app.id}-${fullAddress}`),
+            demographicData: {
+              fullName: app.profile.fullName,
+              dateOfBirth: app.profile.dateOfBirth,
+              gender: genderLabel,
+              address: fullAddress,
+            },
+          },
+        },
+      ],
+    };
+
+    return key;
+  }
+
+  private resolveProfileKey(tokenOrCode: string): string {
+    for (const key of Object.keys(MOCK_CITIZENS)) {
+      if (tokenOrCode.includes(key)) {
+        return key;
+      }
+    }
+    if (tokenOrCode.includes("priya")) return "priya-patel";
+    return "rahul-sharma";
+  }
+
   async exchangeToken(authCode: string, state: string): Promise<DigiLockerTokenResponse> {
     if (this.simulateFailure) {
       throw new Error("DIGILOCKER_AUTH_DENIED: Citizen explicitly refused consent during authentication.");
     }
 
-    // Determine citizen profile from authCode pattern or default to rahul-sharma
-    let profileKey = "rahul-sharma";
-    if (authCode.includes("priya")) {
-      profileKey = "priya-patel";
-    }
-
+    const profileKey = this.resolveProfileKey(authCode);
     const citizen = MOCK_CITIZENS[profileKey] || MOCK_CITIZENS["rahul-sharma"];
 
     return {
@@ -310,21 +483,13 @@ export class MockDigiLockerAdapter implements IDigiLockerAdapter {
       throw new Error("DIGILOCKER_TIMEOUT: Failed to query document locker.");
     }
 
-    let profileKey = "rahul-sharma";
-    if (token.includes("priya")) {
-      profileKey = "priya-patel";
-    }
-
+    const profileKey = this.resolveProfileKey(token);
     const citizen = MOCK_CITIZENS[profileKey] || MOCK_CITIZENS["rahul-sharma"];
     return citizen.documents.map((d) => d.item);
   }
 
   async pullDocument(token: string, docUri: string): Promise<DigiLockerPullResult> {
-    let profileKey = "rahul-sharma";
-    if (token.includes("priya")) {
-      profileKey = "priya-patel";
-    }
-
+    const profileKey = this.resolveProfileKey(token);
     const citizen = MOCK_CITIZENS[profileKey] || MOCK_CITIZENS["rahul-sharma"];
     const found = citizen.documents.find((d) => d.item.uri === docUri);
 
@@ -344,15 +509,18 @@ export class MockDigiLockerAdapter implements IDigiLockerAdapter {
 
   // Helper to list available mock personas for the demo interface
   getAvailableMockPersonas() {
-    return Object.entries(MOCK_CITIZENS).map(([key, data]) => ({
-      key,
-      name: data.citizenName,
-      aadhaarMasked: data.aadhaarMasked,
-      dob: data.dob,
-      address: data.address,
-      docCount: data.documents.length,
-      note: key === "rahul-sharma" ? "Standard Clean Case (100% Match)" : "Minor Name Discrepancy Case (Triggers Operator Flag)",
-    }));
+    return ["rahul-sharma", "priya-patel"].map((key) => {
+      const data = MOCK_CITIZENS[key];
+      return {
+        key,
+        name: data.citizenName,
+        aadhaarMasked: data.aadhaarMasked,
+        dob: data.dob,
+        address: data.address,
+        docCount: data.documents.length,
+        note: key === "rahul-sharma" ? "Standard Clean Case (100% Match)" : "Minor Name Discrepancy Case (Triggers Operator Flag)",
+      };
+    });
   }
 }
 

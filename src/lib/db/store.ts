@@ -13,6 +13,7 @@ import {
   FeePaymentRecord,
   PaymentMethod,
   PskAppointment,
+  AiVerificationReport,
 } from "@/types";
 import { computeAuditChecksum, sha256 } from "@/lib/utils/crypto";
 import { canTransition } from "@/lib/state-machine/transitions";
@@ -31,10 +32,15 @@ interface DatabaseSchema {
 }
 
 const IS_VERCEL = !!process.env.VERCEL;
-const DATA_DIR = IS_VERCEL
+const IS_TEST = !!process.env.VITEST || process.env.NODE_ENV === "test";
+const DATA_DIR = IS_TEST
+  ? path.join(os.tmpdir(), "passport-test-data")
+  : IS_VERCEL
   ? path.join(os.tmpdir(), "passport-data")
   : path.join(process.cwd(), "data");
-const STORE_FILE = path.join(DATA_DIR, "store.json");
+const STORE_FILE = IS_TEST
+  ? path.join(DATA_DIR, `store-${process.env.VITEST_POOL_ID || process.pid}.json`)
+  : path.join(DATA_DIR, "store.json");
 const BUNDLED_SEED_FILE = path.join(process.cwd(), "data", "store.json");
 
 function ensureDir(dirPath: string) {
@@ -309,9 +315,26 @@ const INITIAL_DATA: DatabaseSchema = {
 
 class MemoryStore implements IApplicationRepository {
   private data: DatabaseSchema;
+  private lastMtimeMs: number = 0;
 
   constructor() {
     this.data = this.loadData();
+  }
+
+  private syncFromDisk() {
+    try {
+      if (fs.existsSync(STORE_FILE)) {
+        const stat = fs.statSync(STORE_FILE);
+        if (stat.mtimeMs > this.lastMtimeMs) {
+          const raw = fs.readFileSync(STORE_FILE, "utf-8");
+          const parsed: DatabaseSchema = JSON.parse(raw);
+          this.data = parsed;
+          this.lastMtimeMs = stat.mtimeMs;
+        }
+      }
+    } catch {
+      // Keep in-memory state if transient read error
+    }
   }
 
   private loadData(): DatabaseSchema {
@@ -321,6 +344,7 @@ class MemoryStore implements IApplicationRepository {
         const raw = fs.readFileSync(STORE_FILE, "utf-8");
         const parsed: DatabaseSchema = JSON.parse(raw);
         if (this.verifyAuditChain(parsed.auditLogs).isChainIntact) {
+          this.lastMtimeMs = fs.statSync(STORE_FILE).mtimeMs;
           return parsed;
         }
         console.warn("Existing store.json had legacy seed checksums; upgrading to verified seed.");
@@ -345,6 +369,7 @@ class MemoryStore implements IApplicationRepository {
     try {
       ensureDir(DATA_DIR);
       fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf-8");
+      this.lastMtimeMs = fs.statSync(STORE_FILE).mtimeMs;
     } catch (err) {
       console.error("Failed to write store.json:", err);
     }
@@ -356,14 +381,17 @@ class MemoryStore implements IApplicationRepository {
 
   // --- Applications ---
   getApplications(): PassportApplication[] {
+    this.syncFromDisk();
     return Object.values(this.data.applications);
   }
 
   getApplication(id: string): PassportApplication | null {
+    this.syncFromDisk();
     return this.data.applications[id] || null;
   }
 
   createApplication(app: PassportApplication): PassportApplication {
+    this.syncFromDisk();
     this.data.applications[app.id] = app;
     this.appendAuditLog({
       applicationId: app.id,
@@ -908,6 +936,7 @@ class MemoryStore implements IApplicationRepository {
 
   // --- Audit Trail ---
   getAuditLogs(applicationId?: string): AuditLog[] {
+    this.syncFromDisk();
     if (applicationId) {
       return this.data.auditLogs.filter((log) => log.applicationId === applicationId);
     }
@@ -950,7 +979,36 @@ class MemoryStore implements IApplicationRepository {
     };
   }
 
+  saveAiVerification(id: string, report: AiVerificationReport): PassportApplication {
+    const app = this.getApplication(id);
+    if (!app) throw new NotFoundError(`Application ${id} not found.`);
+
+    app.aiVerification = report;
+    app.updatedAt = new Date().toISOString();
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "SYSTEM",
+      actorId: "ai_verification_agent",
+      actorName: report.agentModel,
+      action: "AI_VERIFICATION_COMPLETED",
+      details: {
+        reportId: report.id,
+        verdict: report.overallVerdict,
+        riskLevel: report.riskLevel,
+        confidenceScore: report.confidenceScore,
+        nameSimilarityScore: report.nameSimilarityScore,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return app;
+  }
+
   appendAuditLog(entry: Omit<AuditLog, "id" | "timestamp" | "checksum" | "prevChecksum">): AuditLog {
+    this.syncFromDisk();
     const prevLog = this.data.auditLogs[this.data.auditLogs.length - 1];
     const prevChecksum = prevLog ? prevLog.checksum : "0000000000000000000000000000000000000000000000000000000000000000";
     const timestamp = new Date().toISOString();
@@ -972,6 +1030,7 @@ class MemoryStore implements IApplicationRepository {
 
   // --- Notifications ---
   getNotifications(applicationId?: string): NotificationItem[] {
+    this.syncFromDisk();
     if (applicationId) {
       return this.data.notifications.filter((n) => n.applicationId === applicationId);
     }
@@ -1018,4 +1077,6 @@ class MemoryStore implements IApplicationRepository {
   }
 }
 
-export const db = new MemoryStore();
+const globalForStore = globalThis as unknown as { __passportStore?: MemoryStore };
+export const db: MemoryStore = globalForStore.__passportStore || new MemoryStore();
+globalForStore.__passportStore = db;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
 import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
+import { runAiVerificationAgent } from "@/lib/ai/verification-agent";
 import { withApiHandler } from "@/lib/api/handler";
 import {
   ConsentRequiredError,
@@ -44,7 +45,15 @@ export const POST = withApiHandler(
       );
     }
 
-    const tokenResp = await digiLockerAdapter.exchangeToken(`code-${personaKey}`, "state-xyz");
+    let resolvedPersonaKey = personaKey;
+    if (personaKey === "current-applicant" || personaKey === "current-applicant-variation") {
+      resolvedPersonaKey = digiLockerAdapter.registerDynamicApplicantLocker(
+        app,
+        personaKey === "current-applicant-variation"
+      );
+    }
+
+    const tokenResp = await digiLockerAdapter.exchangeToken(`code-${resolvedPersonaKey}`, "state-xyz");
     const docItems = await digiLockerAdapter.listIssuedDocuments(tokenResp.accessToken);
 
     const fetchedDocs: ApplicationDocument[] = [];
@@ -80,13 +89,16 @@ export const POST = withApiHandler(
       }
     }
 
-    const updatedApp = db.addDocuments(app.id, fetchedDocs, app.profile.fullName || "Applicant");
+    let updatedApp = db.addDocuments(app.id, fetchedDocs, app.profile.fullName || "Applicant");
+    const aiReport = runAiVerificationAgent(updatedApp);
+    updatedApp = db.saveAiVerification(app.id, aiReport);
 
     return NextResponse.json({
       success: true,
-      message: `Successfully fetched and cryptographically verified ${fetchedDocs.length} documents from DigiLocker.`,
+      message: `Fetched ${fetchedDocs.length} DigiLocker documents and completed AI verification (${aiReport.confidenceScore}% confidence).`,
       data: {
         documents: fetchedDocs,
+        aiReport,
         application: updatedApp,
       },
     });

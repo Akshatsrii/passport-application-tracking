@@ -183,6 +183,8 @@ Engineered with distributed-systems & fintech/govtech reliability standards:
 - **Atomic Repository, Prisma & PostgreSQL Schema (`prisma/schema.prisma`, `db/schema.sql`, `src/lib/db/repository.ts`)**: Clean `IApplicationRepository` contract paired with full Prisma ORM models and production PostgreSQL DDL (9 relational tables with foreign keys, `CHECK` constraints, JSONB PII columns, and a PL/pgSQL `BEFORE UPDATE OR DELETE` trigger enforcing append-only `audit_logs`).
 - **Role-Based Access Control & Consent Expiry (`src/lib/api/auth.ts`)**: Enforces caller role assertions (`APPLICANT` vs `OPERATOR`) and automatic consent TTL expiration (`403 CONSENT_EXPIRED`).
 - **Complete Domain Models (`src/lib/domain/fee-calculator.ts`)**: MEA fee schedule calculator (Normal vs Tatkaal, 36 vs 60 pages), Non-ECR (ECNR) eligibility & readiness assessor, PSK biometric slot scheduler, and Police Verification case tracking.
+- **AI Forensic Verification Agent (`src/lib/ai/verification-agent.ts`, `POST /api/applications/[id]/ai-verify`)**: Automated multi-stage verification agent computing Levenshtein & token-set Indian name similarity, validating HMAC consent artifacts & SHA256withRSA document digests, checking DOB/address jurisdiction consistency, and generating operator risk verdicts & audit remarks.
+- **Dynamic Citizen DigiLocker Locker**: Supports ANY custom applicant created in the UI (automatically synthesizing signed UIDAI, CBSE, PAN, and Utility records matching the applicant's profile, plus an optional middle-name variation mode for testing).
 
 ---
 
@@ -208,6 +210,7 @@ Engineered with distributed-systems & fintech/govtech reliability standards:
 │   │   ├── layout.tsx                 # Plus Jakarta Sans + JetBrains Mono + ToastProvider
 │   │   └── page.tsx                   # Main workspace with KPI strip & modals
 │   ├── components/
+│   │   ├── ai/                        # AI Forensic Verification Agent panel
 │   │   ├── applicant/                 # Portal, NewApp, ManualDoc, Payment/PSK, DigiLocker, ARN Slip
 │   │   ├── operator/                  # Operator queue, search, reconciliation matrix, review history
 │   │   ├── audit/                     # Cryptographic audit ledger inspector & tamper simulator
@@ -216,8 +219,9 @@ Engineered with distributed-systems & fintech/govtech reliability standards:
 │   │   ├── ui/                        # Toast system, ConfirmDialog, StatusBadge
 │   │   └── layout/                    # Header, boundary bar, live queue counter
 │   ├── lib/
+│   │   ├── ai/                        # PassportVerify-AI Forensic Agent engine
 │   │   ├── api/                       # Errors, handler wrapper, rate limiter, idempotency, RBAC
-│   │   ├── db/                        # Repository interface + atomic store implementation
+│   │   ├── db/                        # Repository interface + disk-synced atomic store
 │   │   ├── domain/                    # Fee calculator, PSK slot catalog, ECNR readiness engine
 │   │   ├── digilocker/                # IDigiLockerAdapter & MockDigiLockerAdapter
 │   │   ├── state-machine/             # State transitions, guard rules & validators
@@ -230,7 +234,8 @@ Engineered with distributed-systems & fintech/govtech reliability standards:
 │   ├── crypto-audit.test.ts           # PII masking & audit hash chain tests (6 tests)
 │   ├── store-integration.test.ts      # Repository, mismatch flags & lifecycle tests (3 tests)
 │   ├── api-resilience.test.ts         # HTTP API idempotency, RBAC, expiry & health tests (6 tests)
-│   └── domain-models.test.ts          # Fee schedule, PSK slots, police cases & readiness tests (5 tests)
+│   ├── domain-models.test.ts          # Fee schedule, PSK slots, police cases & readiness tests (5 tests)
+│   └── ai-agent-and-dynamic-digilocker.test.ts # Dynamic user DigiLocker & AI Agent tests (4 tests)
 ├── .env.example
 ├── package.json
 ├── tsconfig.json
@@ -250,9 +255,10 @@ Engineered with distributed-systems & fintech/govtech reliability standards:
  ✓ tests/store-integration.test.ts (3 tests)
  ✓ tests/api-resilience.test.ts (6 tests)
  ✓ tests/domain-models.test.ts (5 tests)
+ ✓ tests/ai-agent-and-dynamic-digilocker.test.ts (4 tests)
 
- Test Files  6 passed (6)
-      Tests  36 passed (36)
+ Test Files  7 passed (7)
+      Tests  40 passed (40)
 ```
 
 ---

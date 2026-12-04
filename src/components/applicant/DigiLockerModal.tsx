@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, AlertCircle, FileText, Lock, SlidersHorizontal } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, AlertCircle, FileText, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { DocumentType } from "@/types";
 
 interface DigiLockerModalProps {
@@ -24,8 +24,8 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
   applicantName,
   maskedAadhaar,
 }) => {
-  const [step, setStep] = useState<"scopes" | "otp" | "loading">("scopes");
-  const [selectedPersona, setSelectedPersona] = useState<string>("rahul-sharma");
+  const [step, setStep] = useState<"scopes" | "confirm" | "loading">("scopes");
+  const [selectedPersona, setSelectedPersona] = useState<string>("current-applicant");
   const [scopes, setScopes] = useState<DocumentType[]>([
     "AADHAAR",
     "CLASS_X_CERTIFICATE",
@@ -33,11 +33,26 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
     "ELECTRICITY_BILL",
   ]);
   const [validityMinutes, setValidityMinutes] = useState<number>(1440);
-  const [simulateError, setSimulateError] = useState<"NONE" | "CONSENT_DENIED" | "GATEWAY_TIMEOUT">("NONE");
+  const [simulateError, setSimulateError] = useState<
+    "NONE" | "CONSENT_DENIED" | "GATEWAY_TIMEOUT"
+  >("NONE");
   const [showChaosControls, setShowChaosControls] = useState(false);
   const [hasAgreed, setHasAgreed] = useState<boolean>(true);
-  const [otp, setOtp] = useState<string>("123456");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setStep("scopes");
+      setError(null);
+      if (applicantName.toLowerCase().includes("priya")) {
+        setSelectedPersona("priya-patel");
+      } else if (applicantName.toLowerCase().includes("rahul")) {
+        setSelectedPersona("rahul-sharma");
+      } else {
+        setSelectedPersona("current-applicant");
+      }
+    }
+  }, [isOpen, applicantName]);
 
   if (!isOpen) return null;
 
@@ -70,7 +85,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
-        {/* Authentic DigiLocker Header */}
+        {/* Authentic DigiLocker OAuth Header */}
         <div className="bg-[#0b47a8] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-md bg-white text-[#0b47a8] flex items-center justify-center font-bold text-xs tracking-tighter shadow-xs">
@@ -80,7 +95,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-sm">DigiLocker Consent Gateway</span>
                 <span className="bg-white/15 text-white text-[10px] px-1.5 py-0.2 rounded font-medium">
-                  SANDBOX
+                  SANDBOX MOCK
                 </span>
               </div>
               <p className="text-[11px] text-blue-100">
@@ -129,36 +144,60 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 </div>
               </div>
 
-              {/* Sandbox Citizen Persona */}
+              {/* Dynamic Citizen Locker Selector */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Mock Locker Profile:
+                  Select Sandbox Citizen Locker:
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedPersona("rahul-sharma")}
+                    onClick={() => setSelectedPersona("current-applicant")}
                     className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      selectedPersona === "rahul-sharma"
+                      selectedPersona === "current-applicant"
                         ? "border-[#0b47a8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0b47a8]"
                         : "border-slate-200 hover:bg-slate-50 text-slate-700"
                     }`}
                   >
-                    <div className="font-semibold">Rahul Sharma</div>
-                    <div className="text-[11px] text-slate-500">Clean demographic match</div>
+                    <div className="font-semibold truncate">{applicantName} (Exact)</div>
+                    <div className="text-[11px] text-slate-500">Matches your profile</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPersona("current-applicant-variation")}
+                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
+                      selectedPersona === "current-applicant-variation"
+                        ? "border-[#0b47a8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0b47a8]"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <div className="font-semibold truncate">{applicantName.split(" ")[0]} (Name Var.)</div>
+                    <div className="text-[11px] text-slate-500">Tests AI mismatch check</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPersona("rahul-sharma")}
+                    className={`p-2 rounded-lg border text-left text-[11px] transition-all ${
+                      selectedPersona === "rahul-sharma"
+                        ? "border-[#0b47a8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0b47a8]"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                    }`}
+                  >
+                    <span className="font-semibold">Preset: Rahul Sharma</span> (Clean)
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedPersona("priya-patel")}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
+                    className={`p-2 rounded-lg border text-left text-[11px] transition-all ${
                       selectedPersona === "priya-patel"
                         ? "border-[#0b47a8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0b47a8]"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
                     }`}
                   >
-                    <div className="font-semibold">Priya Patel</div>
-                    <div className="text-[11px] text-slate-500">Name variation test case</div>
+                    <span className="font-semibold">Preset: Priya Patel</span> (Mismatch)
                   </button>
                 </div>
               </div>
@@ -233,7 +272,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 </div>
               </div>
 
-              {/* Sandbox Failure Mode Simulator Toggle */}
+              {/* Sandbox Failure Mode Simulator */}
               <div className="pt-1">
                 <button
                   type="button"
@@ -278,7 +317,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                   className="mt-0.5 rounded text-[#0b47a8]"
                 />
                 <span className="leading-relaxed text-[11px]">
-                  I voluntarily consent to sharing my digitally signed DigiLocker records for passport KYC verification. I may revoke access anytime.
+                  I voluntarily consent to sharing my digitally signed DigiLocker records for passport KYC verification. No passwords or OTP secrets are collected.
                 </span>
               </label>
 
@@ -292,36 +331,41 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep("otp")}
+                  onClick={() => setStep("confirm")}
                   disabled={!hasAgreed}
                   className="px-4 py-2 text-xs font-semibold bg-[#0b47a8] hover:bg-blue-800 text-white rounded-lg transition-colors disabled:opacity-50"
                 >
-                  Authenticate &amp; Continue
+                  Review Consent &amp; Continue
                 </button>
               </div>
             </>
           )}
 
-          {step === "otp" && (
+          {step === "confirm" && (
             <div className="space-y-4 py-2">
-              <div className="text-center space-y-1">
-                <div className="w-10 h-10 bg-blue-50 text-[#0b47a8] rounded-full flex items-center justify-center mx-auto mb-2">
-                  <Lock className="w-5 h-5" />
+              <div className="text-center space-y-1.5">
+                <div className="w-11 h-11 bg-blue-50 text-[#0b47a8] rounded-full flex items-center justify-center mx-auto">
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
-                <h4 className="font-semibold text-slate-900 text-sm">Simulated Consent Confirmation</h4>
-                <p className="text-xs text-slate-500">
-                  Demo verification code for Aadhaar {maskedAadhaar} (no real OTP sent)
+                <h4 className="font-semibold text-slate-900 text-sm">
+                  Confirm Sandbox OAuth 2.0 Authorization
+                </h4>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  Authorizing will generate an HMAC-signed consent artifact for{" "}
+                  <strong className="text-slate-700">{scopes.length} document scope(s)</strong> and run the AI Forensic Verification Agent automatically.
                 </p>
               </div>
 
-              <div className="max-w-xs mx-auto">
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  className="w-full text-center tracking-[0.5em] font-mono text-xl font-bold py-2 px-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] space-y-1 text-slate-600">
+                <div>
+                  <strong className="text-slate-800">Applicant:</strong> {applicantName} ({maskedAadhaar})
+                </div>
+                <div>
+                  <strong className="text-slate-800">Locker Source:</strong> {selectedPersona} (Sandbox Mock)
+                </div>
+                <div>
+                  <strong className="text-slate-800">Scopes:</strong> {scopes.join(", ")}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
@@ -337,7 +381,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                   onClick={handleAuthorize}
                   className="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
                 >
-                  Authorize &amp; Fetch Records
+                  Grant Consent &amp; Verify Documents
                 </button>
               </div>
             </div>
@@ -347,7 +391,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
             <div className="py-10 text-center space-y-3">
               <div className="w-8 h-8 border-2 border-[#0b47a8] border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-xs text-slate-600 font-medium">
-                Exchanging OAuth token and verifying digital signatures...
+                Pulling DigiLocker records, validating SHA256withRSA signatures, and running AI Agent...
               </p>
             </div>
           )}
@@ -355,7 +399,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
 
         <div className="bg-slate-50 px-6 py-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
           <span>IT Act 2000 Compliant Mock</span>
-          <span>Zero Credentials Stored</span>
+          <span>No Passwords / OTP Secrets Stored</span>
         </div>
       </div>
     </div>

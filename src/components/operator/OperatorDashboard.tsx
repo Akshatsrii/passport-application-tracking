@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { PassportApplication, ApplicationDocument } from "@/types";
 import { CertificateModal } from "../applicant/CertificateModal";
+import { AiVerificationPanel } from "../ai/AiVerificationPanel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -334,6 +335,13 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
               </div>
             </div>
           </div>
+
+          {/* AI Verification Agent Assistant */}
+          <AiVerificationPanel
+            application={activeApp}
+            onRefresh={onRefresh}
+            onApplySuggestedRemark={(r) => setRemarks(r)}
+          />
 
           {/* Side-by-Side Reconciliation Table */}
           <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-4">
