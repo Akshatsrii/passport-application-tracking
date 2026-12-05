@@ -1,6 +1,5 @@
 # Passport Application & Tracking Assistance with DigiLocker
 
-
 ---
 ## ⚠️ Important Boundary Directives & Compliance Notice
 
