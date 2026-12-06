@@ -146,17 +146,17 @@ export const ApplicationSlipModal: React.FC<ApplicationSlipModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <div className="p-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-end gap-2">
           <button
             onClick={() => window.print()}
-            className="px-3.5 py-1.5 bg-slate-900 text-white text-xs font-medium rounded-md hover:bg-slate-800 transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-1.5 bg-[#132B47] text-white text-xs font-medium rounded-md hover:bg-[#1B3B61] transition-colors flex items-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5" />
             Print Receipt
           </button>
           <button
             onClick={onClose}
-            className="px-3 py-1.5 border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
+            className="px-3 py-1.5 border border-neutral-200 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md transition-colors"
           >
             Close
           </button>

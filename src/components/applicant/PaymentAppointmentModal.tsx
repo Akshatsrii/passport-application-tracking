@@ -121,92 +121,90 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/45 backdrop-blur-xs p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-neutral-200">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+        <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div className="flex items-center gap-2">
             {mode === "payment" ? (
-              <CreditCard className="w-4 h-4 text-slate-700" />
+              <CreditCard className="w-4 h-4 text-neutral-700" />
             ) : (
-              <Calendar className="w-4 h-4 text-slate-700" />
+              <Calendar className="w-4 h-4 text-neutral-700" />
             )}
             <div>
-              <h3 className="font-semibold text-sm text-slate-900">
+              <h3 className="font-semibold text-sm text-neutral-900">
                 {mode === "payment"
-                  ? "Simulated Application Fee Checkout"
-                  : "PSK Biometric Appointment Booking"}
+                  ? "Simulated Fee Checkout"
+                  : "PSK Biometric Appointment"}
               </h3>
-              <p className="text-[11px] text-slate-500">
-                ARN: {application.id} • Simulated Sandbox Gateway
+              <p className="text-[11px] text-neutral-500 font-mono">
+                {application.id} &middot; Sandbox
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded">
+          <button onClick={onClose} className="p-1 text-neutral-400 hover:text-neutral-700 rounded">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {mode === "payment" ? (
           <div className="p-5 space-y-4 text-xs">
-            {/* Fee Schedule Card */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-              <div className="flex justify-between text-slate-600">
+            <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4 space-y-2 tabular-nums">
+              <div className="flex justify-between text-neutral-600">
                 <span>
                   Base Fee ({application.bookletType.replace("_", " ")} Booklet)
                 </span>
-                <span className="font-mono font-medium text-slate-900">₹{fee.baseFeeInr}</span>
+                <span className="font-mono font-medium text-neutral-900">₹{fee.baseFeeInr}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Tatkaal Urgency Surcharge</span>
-                <span className="font-mono font-medium text-slate-900">
+              <div className="flex justify-between text-neutral-600">
+                <span>Tatkaal Surcharge</span>
+                <span className="font-mono font-medium text-neutral-900">
                   ₹{fee.tatkaalSurchargeInr}
                 </span>
               </div>
-              <div className="pt-2 border-t border-slate-200 flex justify-between font-bold text-sm text-slate-900">
+              <div className="pt-2 border-t border-neutral-200 flex justify-between font-semibold text-sm text-neutral-900">
                 <span>Total Payable (Simulated)</span>
                 <span className="font-mono">₹{fee.totalAmountInr}</span>
               </div>
             </div>
 
-            {/* Payment Method Picker */}
             <div className="space-y-1.5">
-              <label className="block font-semibold text-slate-700">
-                Select Simulated Payment Method:
+              <label className="block font-medium text-neutral-700">
+                Payment Method:
               </label>
               <div className="space-y-1.5">
                 {[
-                  { id: "UPI_SIMULATED", label: "UPI / BHIM (Instant Sandbox)" },
-                  { id: "NETBANKING_SIMULATED", label: "SBI / Partner NetBanking (Simulated)" },
-                  { id: "CARD_SIMULATED", label: "RuPay / Visa Debit Card (Simulated)" },
+                  { id: "UPI_SIMULATED", label: "UPI / BHIM (Sandbox)" },
+                  { id: "NETBANKING_SIMULATED", label: "Partner NetBanking (Simulated)" },
+                  { id: "CARD_SIMULATED", label: "RuPay / Visa Debit (Simulated)" },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setMethod(opt.id as PaymentMethod)}
-                    className={`w-full p-2.5 rounded-lg border text-left flex items-center justify-between transition-colors ${
+                    className={`w-full p-2.5 rounded-md border text-left flex items-center justify-between transition-colors ${
                       method === opt.id
-                        ? "border-slate-900 bg-slate-50 font-semibold text-slate-900"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                        ? "border-[#132B47] bg-neutral-50 font-medium text-neutral-900"
+                        : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {method === opt.id && <Check className="w-3.5 h-3.5 text-slate-900" />}
+                    {method === opt.id && <Check className="w-3.5 h-3.5 text-[#132B47]" />}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-              <Shield className="w-4 h-4 text-slate-500 shrink-0" />
-              <span>Zero real financial credentials or card inputs are collected.</span>
+            <div className="flex items-center gap-2 text-[11px] text-neutral-500 bg-neutral-50 p-2.5 rounded-md border border-neutral-200">
+              <Shield className="w-4 h-4 text-neutral-500 shrink-0" />
+              <span>Zero real financial credentials or card numbers are collected.</span>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md"
               >
                 Cancel
               </button>
@@ -214,7 +212,7 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
                 type="button"
                 onClick={handlePay}
                 disabled={processing}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg disabled:opacity-50"
+                className="px-4 py-2 bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium rounded-md disabled:opacity-50 tabular-nums"
               >
                 {processing ? "Processing..." : `Simulate Payment ₹${fee.totalAmountInr}`}
               </button>
@@ -223,15 +221,15 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
         ) : (
           <form onSubmit={handleBookSlot} className="p-5 space-y-4 text-xs">
             <div className="space-y-1.5">
-              <label className="block font-semibold text-slate-700 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-slate-500" />
+              <label className="block font-medium text-neutral-700 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-neutral-500" />
                 Passport Seva Kendra (PSK) Center
               </label>
               <select
                 required
                 value={selectedCenter}
                 onChange={(e) => setSelectedCenter(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white"
+                className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white"
               >
                 {centers.map((c) => (
                   <option key={c.centerName} value={c.centerName}>
@@ -243,12 +241,12 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Slot Date</label>
+                <label className="block font-medium text-neutral-700 mb-1">Slot Date</label>
                 <select
                   required
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white font-mono"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white font-mono"
                 >
                   {(activeCenterObj?.availableDates || []).map((d) => (
                     <option key={d} value={d}>
@@ -258,15 +256,15 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-slate-500" />
+                <label className="block font-medium text-neutral-700 mb-1 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-neutral-500" />
                   Time Window
                 </label>
                 <select
                   required
                   value={selectedTime}
                   onChange={(e) => setSelectedTime(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white"
                 >
                   {(activeCenterObj?.timeSlots || []).map((t) => (
                     <option key={t} value={t}>
@@ -277,20 +275,20 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={processing || !selectedCenter}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg disabled:opacity-50"
+                className="px-4 py-2 bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium rounded-md disabled:opacity-50"
               >
-                {processing ? "Booking..." : "Confirm PSK Slot (Simulated)"}
+                {processing ? "Booking..." : "Confirm Slot (Simulated)"}
               </button>
             </div>
           </form>

@@ -72,22 +72,22 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-100">
-      <div className="bg-white rounded-xl shadow-xl max-w-xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 backdrop-blur-xs p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-neutral-200 flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <div>
-              <h3 className="font-semibold text-xs text-slate-900">
-                Verified DigiLocker Digital Certificate
+              <h3 className="font-semibold text-xs text-neutral-900">
+                Verified Digital Record
               </h3>
-              <p className="text-[11px] text-slate-500">{document.title}</p>
+              <p className="text-[11px] text-neutral-500">{document.title}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors"
+            className="p-1 rounded text-neutral-400 hover:text-neutral-700 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -224,7 +224,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-900 text-white text-xs font-medium rounded-md hover:bg-slate-800 transition-colors"
+            className="px-4 py-1.5 bg-[#132B47] text-white text-xs font-medium rounded-md hover:bg-[#1B3B61] transition-colors"
           >
             Close
           </button>

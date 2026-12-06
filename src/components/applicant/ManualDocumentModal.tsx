@@ -65,16 +65,16 @@ export const ManualDocumentModal: React.FC<ManualDocumentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/45 backdrop-blur-xs p-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-neutral-200">
+        <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div>
-            <h3 className="font-semibold text-sm text-slate-900">Attach Supplementary Document</h3>
-            <p className="text-[11px] text-slate-500">
-              Simulate attaching supporting proof (non-DigiLocker manual review)
+            <h3 className="font-semibold text-sm text-neutral-900">Attach Supplementary Proof</h3>
+            <p className="text-[11px] text-neutral-500">
+              Supporting document metadata for operator verification
             </p>
           </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded">
+          <button onClick={onClose} className="p-1 text-neutral-400 hover:text-neutral-700 rounded">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -162,18 +162,18 @@ export const ManualDocumentModal: React.FC<ManualDocumentModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={uploading}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="px-4 py-2 bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium rounded-md inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <UploadCloud className="w-3.5 h-3.5" />
               {uploading ? "Attaching..." : "Attach Document"}
