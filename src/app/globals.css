@@ -4,16 +4,18 @@
 
 @layer base {
   :root {
-    --background: #f6f8fa;
-    --foreground: #0f172a;
-    --card: #ffffff;
-    --border: #e2e8f0;
+    --background: #f9fafb;
+    --foreground: #111827;
+    --surface: #ffffff;
+    --border-hairline: #e5e7eb;
+    --accent-navy: #132b47;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -25,6 +27,10 @@
   }
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Crisp subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -34,11 +40,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d1d5db;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9ca3af;
 }
 
 /* Clean print rules for ARN slip and digital certificates */

@@ -1,16 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Bell,
-  RotateCcw,
-  BookOpen,
-  ClipboardList,
-  ShieldCheck,
-  FileSpreadsheet,
-  Info,
-  Plus,
-} from "lucide-react";
+import { Bell, RotateCcw, Plus } from "lucide-react";
 
 interface NavbarProps {
   activeTab: "applicant" | "operator" | "audit" | "docs";
@@ -33,105 +24,79 @@ export const Navbar: React.FC<NavbarProps> = ({
   onResetDemo,
   isResetting,
 }) => {
+  const navItems: { id: "applicant" | "operator" | "audit" | "docs"; label: string; count?: number }[] = [
+    { id: "applicant", label: "Applicant Workspace" },
+    { id: "operator", label: "Operator Desk", count: reviewQueueCount },
+    { id: "audit", label: "Audit Ledger" },
+    { id: "docs", label: "Architecture & Health" },
+  ];
+
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-      {/* Subtle sandbox boundary notice */}
-      <div className="bg-slate-900 text-slate-300 py-1.5 px-4 text-[11px]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-30 bg-white border-b border-neutral-200">
+      {/* Subtle Top Environment Strip */}
+      <div className="bg-[#132B47] text-neutral-300 py-1 px-4 text-[11px]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 truncate">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-            <span>
-              <strong className="text-white font-medium">Sandbox Prototype:</strong> Passport assistance &amp; tracking workflow. Not connected to Government of India production portals.
+            <span className="truncate">
+              <span className="text-white font-medium">Sandbox Environment</span> — Passport application workflow prototype. Not affiliated with Government of India production servers.
             </span>
           </div>
-          <span className="text-[10px] font-mono text-slate-400 hidden md:inline shrink-0">
-            Mock DigiLocker Adapter v2.1
+          <span className="text-[10px] font-mono text-neutral-400 hidden sm:inline shrink-0">
+            Mock DigiLocker Adapter
           </span>
         </div>
       </div>
 
-      {/* Main Header */}
+      {/* Primary Navigation Row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-15 py-2.5 gap-4">
-          {/* Left: Brand & Nav */}
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-xs">
-                <BookOpen className="w-4 h-4" />
+        <div className="flex items-center justify-between h-14 gap-4">
+          {/* Brand + Inline Underline Navigation */}
+          <div className="flex items-center gap-8 h-full">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="w-7 h-7 rounded-md bg-[#132B47] text-white flex items-center justify-center font-bold text-xs tracking-tight">
+                PA
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-900 text-sm tracking-tight">
-                    PassportAssist
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200/70">
-                    DigiLocker
-                  </span>
-                </div>
+              <div className="flex items-baseline gap-2">
+                <span className="font-semibold text-neutral-900 text-sm tracking-tight">
+                  PassportAssist
+                </span>
+                <span className="text-[11px] text-neutral-400 font-normal hidden sm:inline">
+                  / DigiLocker KYC
+                </span>
               </div>
             </div>
 
-            <nav className="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/70">
-              <button
-                onClick={() => setActiveTab("applicant")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === "applicant"
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <ClipboardList className="w-3.5 h-3.5" />
-                Applicant Portal
-              </button>
-
-              <button
-                onClick={() => setActiveTab("operator")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === "operator"
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Operator Desk
-                {reviewQueueCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-blue-600 text-white">
-                    {reviewQueueCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab("audit")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === "audit"
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                Audit Trail
-              </button>
-
-              <button
-                onClick={() => setActiveTab("docs")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === "docs"
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <Info className="w-3.5 h-3.5" />
-                Specs
-              </button>
+            <nav className="hidden lg:flex items-center gap-6 h-full">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`h-full inline-flex items-center gap-1.5 text-xs border-b-2 transition-colors ${
+                      isActive
+                        ? "border-[#132B47] text-neutral-900 font-semibold"
+                        : "border-transparent text-neutral-500 hover:text-neutral-900 font-medium"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {typeof item.count === "number" && item.count > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/70 tabular-nums">
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </nav>
           </div>
 
-          {/* Right Actions */}
+          {/* Right Utility Actions */}
           <div className="flex items-center gap-2">
             <button
               onClick={onOpenNewApp}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-colors inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium transition-colors inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Application</span>
@@ -141,8 +106,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onResetDemo}
               disabled={isResetting}
-              className="p-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
-              title="Reset demo workspace to initial state"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              title="Reset workspace to seed state"
             >
               <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? "animate-spin text-blue-600" : ""}`} />
               <span className="hidden sm:inline">Reset</span>
@@ -150,12 +115,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={onOpenNotifications}
-              className="relative p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+              className="relative p-1.5 rounded-md border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                   {unreadCount}
                 </span>
               )}
@@ -163,26 +128,25 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Mobile Nav */}
-        <div className="flex lg:hidden overflow-x-auto pb-2.5 gap-1.5">
-          {[
-            { id: "applicant", label: "Applicant" },
-            { id: "operator", label: `Operator (${reviewQueueCount})` },
-            { id: "audit", label: "Audit Trail" },
-            { id: "docs", label: "Specs" },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id as any)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
-                activeTab === item.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-600"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Mobile Tab Strip */}
+        <div className="flex lg:hidden overflow-x-auto gap-4 border-t border-neutral-100">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`py-2.5 text-xs whitespace-nowrap border-b-2 transition-colors ${
+                  isActive
+                    ? "border-[#132B47] text-neutral-900 font-semibold"
+                    : "border-transparent text-neutral-500 font-medium"
+                }`}
+              >
+                {item.label}
+                {typeof item.count === "number" && item.count > 0 ? ` (${item.count})` : ""}
+              </button>
+            );
+          })}
         </div>
       </div>
     </header>

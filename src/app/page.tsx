@@ -11,7 +11,6 @@ import { SpecsViewer } from "@/components/docs/SpecsViewer";
 import { NewApplicationModal } from "@/components/applicant/NewApplicationModal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
-import { Files, Clock, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 interface DashboardStats {
   totalApplications: number;
@@ -79,10 +78,10 @@ export default function Home() {
       setIsResetConfirmOpen(false);
       showToast({
         type: "info",
-        title: "Demo Workspace Reset",
-        description: "Restored original seed applications, consents, and audit ledger.",
+        title: "Workspace Reset",
+        description: "Restored initial seed applications and verified SHA-256 audit ledger.",
       });
-    } catch (err) {
+    } catch {
       showToast({
         type: "error",
         title: "Reset Failed",
@@ -127,7 +126,7 @@ export default function Home() {
   ).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FA] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F9FAFB] text-neutral-900">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -142,74 +141,52 @@ export default function Home() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         {loading ? (
           <div className="py-24 text-center space-y-3">
-            <div className="w-8 h-8 border-2 border-slate-900 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-slate-500 font-medium">
-              Loading Passport Assistance Workspace...
-            </p>
+            <div className="w-6 h-6 border-2 border-[#132B47] border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs text-neutral-500">Loading workspace...</p>
           </div>
         ) : (
           <>
-            {/* Crisp Overview KPI Strip */}
+            {/* Compact Single-Row Segmented Summary Strip */}
             {stats && (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium">Applications</span>
-                    <div className="text-lg font-bold text-slate-900 mt-0.5">
-                      {stats.totalApplications}
-                    </div>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                    <Files className="w-4 h-4" />
-                  </div>
+              <div className="bg-white border border-neutral-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 text-xs">
+                <div className="px-4 py-3 flex items-center justify-between">
+                  <span className="text-neutral-500">Total Applications</span>
+                  <span className="font-semibold text-neutral-900 tabular-nums text-sm">
+                    {stats.totalApplications}
+                  </span>
                 </div>
 
-                <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium">Operator Queue</span>
-                    <div className="text-lg font-bold text-slate-900 mt-0.5">
-                      {stats.awaitingReview}
-                      {stats.flaggedCases > 0 && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                          {stats.flaggedCases} flagged
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium">Approved / Dispatched</span>
-                    <div className="text-lg font-bold text-slate-900 mt-0.5">
-                      {stats.approvedOrFulfilling}
-                    </div>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium">Audit Chain</span>
-                    <div className="text-xs font-semibold text-slate-900 mt-1 flex items-center gap-1.5">
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          stats.auditChainIntact ? "bg-emerald-500" : "bg-rose-500"
-                        }`}
-                      />
-                      <span>
-                        {stats.auditChainIntact ? "Verified" : "Warning"} ({stats.auditLogsCount} blocks)
+                <div className="px-4 py-3 flex items-center justify-between">
+                  <span className="text-neutral-500">Review Queue</span>
+                  <div className="flex items-center gap-2">
+                    {stats.flaggedCases > 0 && (
+                      <span className="text-[10px] font-medium text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/80 tabular-nums">
+                        {stats.flaggedCases} flagged
                       </span>
-                    </div>
+                    )}
+                    <span className="font-semibold text-neutral-900 tabular-nums text-sm">
+                      {stats.awaitingReview}
+                    </span>
                   </div>
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
+                </div>
+
+                <div className="px-4 py-3 flex items-center justify-between">
+                  <span className="text-neutral-500">Approved &amp; Dispatched</span>
+                  <span className="font-semibold text-neutral-900 tabular-nums text-sm">
+                    {stats.approvedOrFulfilling}
+                  </span>
+                </div>
+
+                <div className="px-4 py-3 flex items-center justify-between">
+                  <span className="text-neutral-500">Audit Ledger</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-neutral-900 tabular-nums">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        stats.auditChainIntact ? "bg-emerald-500" : "bg-rose-500"
+                      }`}
+                    />
+                    {stats.auditChainIntact ? "Verified" : "Issue"} ({stats.auditLogsCount})
+                  </span>
                 </div>
               </div>
             )}
@@ -235,13 +212,13 @@ export default function Home() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200/80 py-5 text-xs text-slate-500 bg-white">
+      <footer className="border-t border-neutral-200 py-4 text-xs text-neutral-500 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px]">
-          <span className="font-medium text-slate-700">
-            PassportAssist • Consent-Led DigiLocker &amp; State Machine Prototype
+          <span className="font-medium text-neutral-700">
+            PassportAssist — Consent-Led DigiLocker &amp; State Machine Prototype
           </span>
-          <span className="text-slate-400">
-            Simulated Workflow • Zero Real Credentials
+          <span className="text-neutral-400">
+            Simulated Sandbox • No Real Government Credentials
           </span>
         </div>
       </footer>
@@ -267,7 +244,7 @@ export default function Home() {
       <ConfirmDialog
         isOpen={isResetConfirmOpen}
         title="Reset Demo Workspace?"
-        description="This clears newly created applications and restores Rahul Sharma and Priya Patel seed applications with a verified SHA-256 audit chain."
+        description="Clears newly created records and restores Rahul Sharma and Priya Patel seed applications with a verified audit chain."
         confirmLabel="Reset Workspace"
         isLoading={isResetting}
         onConfirm={handleResetDemo}
