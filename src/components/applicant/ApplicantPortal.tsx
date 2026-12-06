@@ -20,7 +20,6 @@ import {
   evaluateApplicationReadiness,
 } from "@/lib/domain/fee-calculator";
 import {
-  ShieldCheck,
   AlertCircle,
   Check,
   ArrowRight,
@@ -31,12 +30,10 @@ import {
   Plus,
   Pencil,
   UploadCloud,
-  FileCheck2,
   Save,
   X,
   CreditCard,
   Calendar,
-  Award,
 } from "lucide-react";
 
 interface ApplicantPortalProps {
@@ -69,7 +66,6 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
   const currentApp = applications.find((a) => a.id === selectedAppId) || applications[0];
 
-  // Editable profile fields
   const [editFullName, setEditFullName] = useState("");
   const [editDob, setEditDob] = useState("");
   const [editPhone, setEditPhone] = useState("");
@@ -93,11 +89,11 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
   if (!currentApp) {
     return (
-      <div className="p-12 text-center bg-white rounded-xl border border-slate-200 space-y-3">
-        <p className="text-xs text-slate-500">No applications loaded yet.</p>
+      <div className="p-12 text-center bg-white rounded-lg border border-neutral-200 space-y-3">
+        <p className="text-xs text-neutral-500">No applications loaded yet.</p>
         <button
           onClick={onOpenNewApp}
-          className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+          className="px-4 py-2 rounded-md bg-[#132B47] text-white text-xs font-medium inline-flex items-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" />
           Start New Application
@@ -160,7 +156,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
     showToast({
       type: "success",
       title: "DigiLocker Records Linked",
-      description: `Consent recorded and ${fetchData.data.documents.length} documents cryptographically verified.`,
+      description: `${fetchData.data.documents.length} documents verified (${fetchData.data.aiReport?.confidenceScore ?? 98}% match confidence).`,
     });
     onRefresh();
   };
@@ -179,7 +175,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
       showToast({
         type: "info",
         title: "DigiLocker Consent Revoked",
-        description: "Access token revoked and event logged in audit ledger.",
+        description: "OAuth token invalidated and recorded in the audit ledger.",
       });
       setIsRevokeConfirmOpen(false);
       onRefresh();
@@ -220,15 +216,15 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
       showToast({
         type: "success",
-        title: "Profile updated",
-        description: "Demographic changes saved and audited.",
+        title: "Profile Saved",
+        description: "Demographic changes recorded in the audit log.",
       });
       setIsEditingProfile(false);
       onRefresh();
     } catch (err: any) {
       showToast({
         type: "error",
-        title: "Update failed",
+        title: "Update Failed",
         description: err.message,
       });
     } finally {
@@ -256,11 +252,11 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
       showToast({
         type: "success",
         title: "Profile Confirmed",
-        description: "Proceed to connect DigiLocker and verify your documents.",
+        description: "Proceed to link DigiLocker documents.",
       });
       onRefresh();
     } catch (err: any) {
-      showToast({ type: "error", title: "Transition failed", description: err.message });
+      showToast({ type: "error", title: "Transition Failed", description: err.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -284,7 +280,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
           actorName: currentApp.profile.fullName,
           notes:
             currentApp.status === "ADDITIONAL_INFO_REQUESTED"
-              ? resubmitNote || "Applicant provided requested clarification and resubmitted"
+              ? resubmitNote || "Applicant provided clarification and resubmitted"
               : "Applicant confirmed self-declaration checklist",
         }),
       });
@@ -294,7 +290,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
       showToast({
         type: "success",
         title: "Application Submitted",
-        description: `${currentApp.id} is now in the Operator Review queue.`,
+        description: `${currentApp.id} routed to the Operator Review queue.`,
       });
       setResubmitNote("");
       onRefresh();
@@ -333,61 +329,45 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   const readiness = evaluateApplicationReadiness(currentApp);
   const feeBreakdown = calculatePassportFee(currentApp.serviceType, currentApp.bookletType);
 
-  const initials = currentApp.profile.fullName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <div className="space-y-5">
-      {/* Applicant Switcher Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
-            {initials || "AP"}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">{currentApp.profile.fullName}</h2>
-              <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                {currentApp.id}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {currentApp.serviceType.replace(/_/g, " ")} • {currentApp.bookletType.replace("_", " ")} •{" "}
-              {currentApp.rpoLocation}
-            </p>
-          </div>
+      {/* Clean Applicant Header & Switcher */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-base font-semibold text-neutral-900 tracking-tight">
+            {currentApp.profile.fullName}
+          </h1>
+          <p className="text-xs text-neutral-500 mt-0.5 tabular-nums">
+            <span className="font-mono text-neutral-700">{currentApp.id}</span> &middot;{" "}
+            {currentApp.serviceType.replace(/_/g, " ")} &middot;{" "}
+            {currentApp.bookletType.replace("_", " ")} &middot; {currentApp.rpoLocation}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/70 overflow-x-auto max-w-full">
-            <span className="text-[11px] text-slate-500 px-2 shrink-0">Switch:</span>
-            {applications.map((app) => {
-              const isSelected = app.id === currentApp.id;
-              return (
-                <button
-                  key={app.id}
-                  onClick={() => onSelectApplication(app.id)}
-                  className={`px-2.5 py-1 text-xs rounded-md font-medium transition-all whitespace-nowrap ${
-                    isSelected
-                      ? "bg-white text-slate-900 shadow-xs font-semibold"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {app.profile.fullName.split(" ")[0]}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex items-center gap-1.5 bg-white p-1 rounded-md border border-neutral-200 overflow-x-auto max-w-full self-start md:self-auto">
+          <span className="text-[11px] text-neutral-400 px-2 shrink-0">Applicant:</span>
+          {applications.map((app) => {
+            const isSelected = app.id === currentApp.id;
+            return (
+              <button
+                key={app.id}
+                onClick={() => onSelectApplication(app.id)}
+                className={`px-2.5 py-1 text-xs rounded transition-colors whitespace-nowrap ${
+                  isSelected
+                    ? "bg-[#132B47] text-white font-medium"
+                    : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
+                }`}
+              >
+                {app.profile.fullName.split(" ")[0]}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Operator Clarification Needed Banner */}
+      {/* Operator Clarification Banner */}
       {currentApp.status === "ADDITIONAL_INFO_REQUESTED" && latestReview && (
-        <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-orange-50/70 border border-orange-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-orange-950">
               <AlertCircle className="w-4 h-4 text-orange-600" />
@@ -400,7 +380,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
           <button
             type="button"
             onClick={() => setIsManualDocOpen(true)}
-            className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="px-3.5 py-1.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-medium shrink-0 inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             Attach Supporting Proof
@@ -410,7 +390,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
       {/* Rejected Banner */}
       {currentApp.status === "REJECTED" && latestReview && (
-        <div className="bg-rose-50/80 border border-rose-200 rounded-xl p-4 space-y-1">
+        <div className="bg-rose-50/70 border border-rose-200 rounded-lg p-4 space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-950">
             <AlertCircle className="w-4 h-4 text-rose-600" />
             Application Rejected by {latestReview.operatorName}
@@ -421,17 +401,16 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         </div>
       )}
 
-      {/* Progress Tracker */}
+      {/* Lifecycle Progress */}
       <TrackingTimeline application={currentApp} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Left: Applicant Demographics & Consent Card */}
-        <div className="lg:col-span-1 space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
-                Applicant Profile
-              </h3>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Sidebar: Profile, Consent, Fee & PSK Slot (4 cols) */}
+        <div className="lg:col-span-4 space-y-4">
+          {/* Demographics */}
+          <section className="bg-white rounded-lg border border-neutral-200 p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+              <h3 className="font-semibold text-xs text-neutral-900">Applicant Profile</h3>
               {isEditable && !isEditingProfile && (
                 <button
                   type="button"
@@ -446,7 +425,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditingProfile(false)}
-                  className="text-[11px] font-medium text-slate-500 hover:text-slate-700 inline-flex items-center gap-1"
+                  className="text-[11px] font-medium text-neutral-500 hover:text-neutral-800 inline-flex items-center gap-1"
                 >
                   <X className="w-3 h-3" />
                   Cancel
@@ -457,67 +436,67 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
             {isEditingProfile ? (
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Full Name</label>
+                  <label className="block text-[11px] text-neutral-500 mb-1">Full Name</label>
                   <input
                     type="text"
                     value={editFullName}
                     onChange={(e) => setEditFullName(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Date of Birth</label>
+                  <label className="block text-[11px] text-neutral-500 mb-1">Date of Birth</label>
                   <input
                     type="date"
                     value={editDob}
                     onChange={(e) => setEditDob(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Email</label>
+                  <label className="block text-[11px] text-neutral-500 mb-1">Email</label>
                   <input
                     type="email"
                     value={editEmail}
                     onChange={(e) => setEditEmail(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Phone</label>
+                  <label className="block text-[11px] text-neutral-500 mb-1">Phone</label>
                   <input
                     type="text"
                     value={editPhone}
                     onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Street Address</label>
+                  <label className="block text-[11px] text-neutral-500 mb-1">Street Address</label>
                   <input
                     type="text"
                     value={editStreet}
                     onChange={(e) => setEditStreet(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">City</label>
+                    <label className="block text-[11px] text-neutral-500 mb-1">City</label>
                     <input
                       type="text"
                       value={editCity}
                       onChange={(e) => setEditCity(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                      className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">Police Station</label>
+                    <label className="block text-[11px] text-neutral-500 mb-1">Police Station</label>
                     <input
                       type="text"
                       value={editPoliceStation}
                       onChange={(e) => setEditPoliceStation(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md"
+                      className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
                     />
                   </div>
                 </div>
@@ -525,54 +504,44 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   type="button"
                   onClick={handleSaveProfile}
                   disabled={isSavingProfile}
-                  className="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  {isSavingProfile ? "Saving..." : "Save Changes"}
+                  {isSavingProfile ? "Saving..." : "Save Profile"}
                 </button>
               </div>
             ) : (
               <dl className="space-y-3 text-xs">
-                <div>
-                  <dt className="text-slate-400 text-[11px]">Full Name</dt>
-                  <dd className="font-medium text-slate-900 mt-0.5">{currentApp.profile.fullName}</dd>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-500">Full Name</dt>
+                  <dd className="font-medium text-neutral-900 text-right">{currentApp.profile.fullName}</dd>
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <dt className="text-slate-400 text-[11px]">Date of Birth</dt>
-                    <dd className="font-medium text-slate-800 mt-0.5">{currentApp.profile.dateOfBirth}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-400 text-[11px]">Gender</dt>
-                    <dd className="font-medium text-slate-800 mt-0.5">{currentApp.profile.gender}</dd>
-                  </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-500">Date of Birth</dt>
+                  <dd className="font-medium text-neutral-900 tabular-nums">{currentApp.profile.dateOfBirth}</dd>
                 </div>
-
-                <div>
-                  <dt className="text-slate-400 text-[11px]">Aadhaar Reference (Masked)</dt>
-                  <dd className="font-mono text-slate-800 font-medium mt-0.5">
-                    {currentApp.profile.aadhaarNumberMasked}
-                  </dd>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-500">Gender</dt>
+                  <dd className="text-neutral-800">{currentApp.profile.gender}</dd>
                 </div>
-
-                <div>
-                  <dt className="text-slate-400 text-[11px]">Contact Details</dt>
-                  <dd className="text-slate-700 mt-0.5">{currentApp.profile.email}</dd>
-                  <dd className="text-slate-700">{currentApp.profile.phone}</dd>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-500">Aadhaar (Masked)</dt>
+                  <dd className="font-mono text-neutral-900 font-medium">{currentApp.profile.aadhaarNumberMasked}</dd>
                 </div>
-
+                <div className="pt-2 border-t border-neutral-100">
+                  <dt className="text-neutral-500 text-[11px]">Contact</dt>
+                  <dd className="text-neutral-800 mt-0.5">{currentApp.profile.email}</dd>
+                  <dd className="text-neutral-600 tabular-nums">{currentApp.profile.phone}</dd>
+                </div>
                 <div>
-                  <dt className="text-slate-400 text-[11px]">Permanent Address</dt>
-                  <dd className="text-slate-700 mt-0.5 leading-snug">
+                  <dt className="text-neutral-500 text-[11px]">Address &amp; Jurisdiction</dt>
+                  <dd className="text-neutral-800 mt-0.5 leading-snug">
                     {currentApp.profile.permanentAddress.street}, {currentApp.profile.permanentAddress.city},{" "}
                     {currentApp.profile.permanentAddress.state} - {currentApp.profile.permanentAddress.pincode}
                   </dd>
-                </div>
-
-                <div>
-                  <dt className="text-slate-400 text-[11px]">Police Jurisdiction</dt>
-                  <dd className="text-slate-700 mt-0.5">{currentApp.profile.permanentAddress.policeStation}</dd>
+                  <dd className="text-neutral-500 text-[11px] mt-0.5">
+                    {currentApp.profile.permanentAddress.policeStation}
+                  </dd>
                 </div>
               </dl>
             )}
@@ -582,24 +551,21 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 type="button"
                 onClick={handleMoveDraftToPending}
                 disabled={isSubmitting}
-                className="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
               >
                 <span>Confirm Profile &amp; Proceed</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
-          </div>
+          </section>
 
-          {/* Consent Artifact Card */}
+          {/* Statutory Consent Artifact */}
           {currentApp.consent && (
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs text-xs space-y-2.5">
+            <section className="bg-white rounded-lg border border-neutral-200 p-4 text-xs space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-900 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  DigiLocker Consent
-                </span>
+                <span className="font-semibold text-neutral-900">DigiLocker Consent</span>
                 <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  className={`text-[10px] font-medium px-2 py-0.5 rounded border ${
                     currentApp.consent.status === "ACTIVE"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-rose-50 text-rose-700 border-rose-200"
@@ -609,9 +575,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 </span>
               </div>
 
-              <div className="text-[11px] text-slate-500 space-y-1">
+              <div className="text-[11px] text-neutral-500 space-y-1">
                 <div>Scopes: {currentApp.consent.scopes.join(", ")}</div>
-                <div className="font-mono text-[10px] text-slate-400 truncate">
+                <div className="font-mono text-[10px] text-neutral-400 truncate">
                   HMAC: {currentApp.consent.consentSignature.slice(0, 22)}...
                 </div>
               </div>
@@ -620,36 +586,33 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsRevokeConfirmOpen(true)}
-                  className="text-[11px] text-rose-600 hover:text-rose-800 font-medium pt-1 inline-flex items-center gap-1 transition-colors"
+                  className="text-[11px] text-rose-600 hover:text-rose-800 font-medium pt-0.5 transition-colors"
                 >
                   Revoke consent access
                 </button>
               )}
-            </div>
+            </section>
           )}
 
-          {/* Fee Payment & PSK Appointment Card */}
-          <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs text-xs space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="font-semibold text-slate-900 uppercase tracking-wider text-[11px]">
-                Fee &amp; PSK Slot (Simulated)
-              </span>
-              <span className="font-mono font-bold text-slate-900">
+          {/* Fee Payment & PSK Appointment */}
+          <section className="bg-white rounded-lg border border-neutral-200 p-4 text-xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+              <span className="font-semibold text-neutral-900">Fee &amp; PSK Appointment</span>
+              <span className="font-mono font-semibold text-neutral-900 tabular-nums">
                 ₹{feeBreakdown.totalAmountInr}
               </span>
             </div>
 
-            {/* Fee Status */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <CreditCard className="w-4 h-4 text-slate-500 shrink-0" />
+                <CreditCard className="w-4 h-4 text-neutral-400 shrink-0" />
                 <div className="truncate">
-                  <div className="font-medium text-slate-800">
+                  <div className="font-medium text-neutral-800">
                     {currentApp.feePayment?.status === "PAID_SIMULATED"
-                      ? `Paid ₹${currentApp.feePayment.totalAmountInr}`
-                      : "Application Fee Pending"}
+                      ? `Paid ₹${currentApp.feePayment.totalAmountInr} (Sim)`
+                      : "Fee Pending"}
                   </div>
-                  <div className="text-[10px] text-slate-500 font-mono truncate">
+                  <div className="text-[10px] text-neutral-500 font-mono truncate">
                     {currentApp.feePayment?.transactionRef ||
                       `Base ₹${feeBreakdown.baseFeeInr}${
                         feeBreakdown.tatkaalSurchargeInr > 0
@@ -660,88 +623,88 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 </div>
               </div>
               {currentApp.feePayment?.status === "PAID_SIMULATED" ? (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   Paid
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => setPayAptModalMode("payment")}
-                  className="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
+                  className="px-2.5 py-1 rounded bg-[#132B47] hover:bg-[#1B3B61] text-white text-[11px] font-medium shrink-0"
                 >
                   Pay Fee
                 </button>
               )}
             </div>
 
-            {/* PSK Appointment Status */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-2.5 border-t border-neutral-100 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+                <Calendar className="w-4 h-4 text-neutral-400 shrink-0" />
                 <div className="truncate">
-                  <div className="font-medium text-slate-800 truncate">
+                  <div className="font-medium text-neutral-800 truncate">
                     {currentApp.appointment
-                      ? `${currentApp.appointment.tokenNumber} • ${currentApp.appointment.slotDate}`
-                      : "No PSK Slot Booked"}
+                      ? `${currentApp.appointment.tokenNumber} · ${currentApp.appointment.slotDate}`
+                      : "No PSK Slot"}
                   </div>
-                  <div className="text-[10px] text-slate-500 truncate">
+                  <div className="text-[10px] text-neutral-500 truncate">
                     {currentApp.appointment
-                      ? `${currentApp.appointment.pskCenter} (${currentApp.appointment.slotTime})`
-                      : "Select PSK biometric center"}
+                      ? `${currentApp.appointment.pskCenter}`
+                      : "Choose PSK biometric center"}
                   </div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPayAptModalMode("appointment")}
-                className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-medium shrink-0"
+                className="px-2.5 py-1 rounded border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-[11px] font-medium shrink-0"
               >
                 {currentApp.appointment ? "Reschedule" : "Book Slot"}
               </button>
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* Right: Document Checklist & Verification */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Readiness & ECNR Eligibility Banner */}
-          <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="space-y-1 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-slate-900 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-blue-600" />
-                  Readiness: {readiness.readinessScore}%
+        {/* Right Main Column: Readiness, Documents Checklist, AI Verification (8 cols) */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Compact Readiness Bar */}
+          <div className="bg-white rounded-lg border border-neutral-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="font-semibold text-neutral-900 tabular-nums">
+                  Application Readiness: {readiness.readinessScore}%
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                     readiness.ecnrEligible
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-slate-100 text-slate-600 border-slate-200"
+                      : "bg-neutral-100 text-neutral-600 border-neutral-200"
                   }`}
                 >
-                  {readiness.ecnrEligible ? "Non-ECR (ECNR) Eligible" : "ECNR Pending Class X"}
+                  {readiness.ecnrEligible ? "Non-ECR (ECNR) Qualified" : "ECNR Pending Class X"}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Next step: <span className="text-slate-700 font-medium">{readiness.recommendedAction}</span>
+              <p className="text-[11px] text-neutral-500">
+                Next: <span className="text-neutral-800 font-medium">{readiness.recommendedAction}</span>
               </p>
             </div>
-            <div className="w-full sm:w-32 bg-slate-100 h-2 rounded-full overflow-hidden shrink-0">
+
+            <div className="w-full sm:w-36 bg-neutral-100 h-1.5 rounded-full overflow-hidden shrink-0">
               <div
-                className="h-full bg-slate-900 transition-all duration-300"
+                className="h-full bg-[#132B47] transition-all duration-300"
                 style={{ width: `${readiness.readinessScore}%` }}
               />
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
+          {/* Document Checklist */}
+          <section className="bg-white rounded-lg border border-neutral-200 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-100 gap-3">
               <div>
-                <h3 className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
+                <h3 className="font-semibold text-xs text-neutral-900">
                   Document Checklist &amp; Proofs ({currentApp.documents.length})
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Mandatory identity &amp; birth proofs verified via DigiLocker or manual attachment
+                <p className="text-[11px] text-neutral-500 mt-0.5">
+                  Mandatory Aadhaar identity &amp; Class X date-of-birth records
                 </p>
               </div>
 
@@ -750,9 +713,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsManualDocOpen(true)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                   >
-                    <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+                    <UploadCloud className="w-3.5 h-3.5 text-neutral-500" />
                     Attach Proof
                   </button>
                 )}
@@ -761,10 +724,10 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(true)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                       !hasAadhaar
-                        ? "bg-[#0b47a8] hover:bg-blue-800 text-white shadow-xs"
-                        : "border border-slate-200 hover:bg-slate-50 text-slate-700"
+                        ? "bg-[#0B47A8] hover:bg-blue-800 text-white"
+                        : "border border-neutral-200 hover:bg-neutral-50 text-neutral-700"
                     }`}
                   >
                     {!hasAadhaar ? (
@@ -774,7 +737,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                       </>
                     ) : (
                       <>
-                        <RotateCw className="w-3.5 h-3.5 text-slate-500" />
+                        <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
                         Re-sync DigiLocker
                       </>
                     )}
@@ -783,108 +746,86 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
               </div>
             </div>
 
-            {/* Required Baseline Indicators */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div
-                className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
-                  hasAadhaar ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200 bg-slate-50/60"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileCheck2 className={`w-4 h-4 ${hasAadhaar ? "text-emerald-600" : "text-slate-400"}`} />
-                  <div>
-                    <div className="font-semibold text-slate-900">Identity &amp; Address (Aadhaar)</div>
-                    <div className="text-[11px] text-slate-500">Mandatory primary KYC</div>
-                  </div>
+            {/* Required Baseline Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="px-3.5 py-2.5 rounded-md border border-neutral-200 bg-neutral-50/70 flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-neutral-900">Aadhaar (Identity &amp; Address)</div>
+                  <div className="text-[11px] text-neutral-500">Mandatory UIDAI KYC</div>
                 </div>
                 {hasAadhaar ? (
-                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     Verified
                   </span>
                 ) : (
-                  <span className="text-[10px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  <span className="text-[10px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                     Required
                   </span>
                 )}
               </div>
 
-              <div
-                className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
-                  hasClassX ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200 bg-slate-50/60"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileCheck2 className={`w-4 h-4 ${hasClassX ? "text-emerald-600" : "text-slate-400"}`} />
-                  <div>
-                    <div className="font-semibold text-slate-900">Date of Birth (Class X)</div>
-                    <div className="text-[11px] text-slate-500">Non-ECR &amp; DOB validation</div>
-                  </div>
+              <div className="px-3.5 py-2.5 rounded-md border border-neutral-200 bg-neutral-50/70 flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-neutral-900">Class X (DOB &amp; ECNR)</div>
+                  <div className="text-[11px] text-neutral-500">Secondary Board record</div>
                 </div>
                 {hasClassX ? (
-                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     Verified
                   </span>
                 ) : (
-                  <span className="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
                     Pending
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Attached Documents List */}
+            {/* Attached Records List */}
             {currentApp.documents.length === 0 ? (
-              <div className="py-10 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/40 space-y-2">
-                <p className="text-xs font-medium text-slate-700">No documents linked yet</p>
-                <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+              <div className="py-10 text-center border border-dashed border-neutral-200 rounded-md bg-neutral-50/40 space-y-1">
+                <p className="text-xs font-medium text-neutral-700">No documents attached yet</p>
+                <p className="text-[11px] text-neutral-500 max-w-sm mx-auto">
                   {currentApp.status === "DRAFT"
-                    ? "Confirm your profile details on the left to unlock DigiLocker verification."
+                    ? "Confirm your demographic profile first to unlock DigiLocker verification."
                     : "Click 'Fetch via DigiLocker' above to grant OAuth consent and retrieve digitally signed records."}
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-md">
                 {currentApp.documents.map((doc) => {
                   const isMismatch = doc.verificationStatus === "MISMATCH_FLAGGED";
                   const isManual = doc.source === "MANUAL_UPLOAD";
                   return (
                     <div
                       key={doc.id}
-                      className={`p-3.5 rounded-xl border transition-colors ${
-                        isMismatch
-                          ? "border-amber-200 bg-amber-50/40"
-                          : "border-slate-200 bg-white hover:border-slate-300"
+                      className={`p-3.5 transition-colors ${
+                        isMismatch ? "bg-amber-50/40" : "bg-white hover:bg-neutral-50/60"
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-slate-900 text-xs">{doc.title}</span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                                isManual
-                                  ? "bg-slate-100 text-slate-700 border-slate-200"
-                                  : "bg-blue-50 text-blue-700 border-blue-200"
-                              }`}
-                            >
+                            <span className="font-medium text-neutral-900 text-xs">{doc.title}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
                               {isManual ? "Manual Upload" : "DigiLocker"}
                             </span>
                             {isMismatch ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
                                 Name Variation
                               </span>
                             ) : doc.verificationStatus === "VERIFIED" ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <Check className="w-3 h-3" /> Verified
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600">
                                 Pending Review
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500">
-                            Issuer: {doc.issuer} • Ref:{" "}
+                          <div className="text-[11px] text-neutral-500">
+                            {doc.issuer} &middot; Ref:{" "}
                             <span className="font-mono">{doc.documentNumberMasked || "—"}</span>
                           </div>
                         </div>
@@ -892,17 +833,15 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedDocForModal(doc)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 px-2.5 py-1 rounded-md hover:bg-blue-50 transition-colors self-start sm:self-auto shrink-0"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 px-2 py-1 rounded hover:bg-blue-50 transition-colors self-start sm:self-auto shrink-0"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          Inspect XML &amp; Cert
+                          Inspect XML
                         </button>
                       </div>
 
                       {doc.verificationNotes && (
-                        <p className="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
-                          {doc.verificationNotes}
-                        </p>
+                        <p className="mt-1.5 text-[11px] text-neutral-600">{doc.verificationNotes}</p>
                       )}
                     </div>
                   );
@@ -910,47 +849,42 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
               </div>
             )}
 
-            {/* Discrepancy Notice */}
             {currentApp.flags.hasNameMismatch && (
-              <div className="p-3.5 rounded-lg bg-amber-50/60 border border-amber-200 text-xs text-amber-900 space-y-1">
-                <div className="font-semibold flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                  Minor Name Variation Detected
+              <div className="p-3 rounded-md bg-amber-50/70 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-[11px] leading-relaxed">
+                  <strong>Minor Name Variation Detected:</strong> Customary initials or middle-name difference found on Class X record. You may submit as normal; the operator will verify it.
                 </div>
-                <p className="text-[11px] text-amber-800 leading-relaxed pl-5">
-                  The name on your Class X record contains customary initials/middle name differences. You can still submit; the verification officer will reconcile it during review.
-                </p>
               </div>
             )}
 
-            {/* Resubmit Clarification Note Box */}
             {currentApp.status === "ADDITIONAL_INFO_REQUESTED" && (
-              <div className="space-y-1.5 pt-2">
-                <label className="block text-xs font-medium text-slate-700">
-                  Response / Clarification Note for Operator:
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-xs font-medium text-neutral-700">
+                  Clarification Note for Operator:
                 </label>
                 <input
                   type="text"
                   value={resubmitNote}
                   onChange={(e) => setResubmitNote(e.target.value)}
-                  placeholder="Describe the supporting proof attached or demographic update..."
-                  className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  placeholder="Describe the supporting proof attached or profile update..."
+                  className="w-full text-xs px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#132B47]/15"
                 />
               </div>
             )}
 
-            {/* Footer Submission Area */}
-            <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs text-slate-500">
+            {/* Submission Bar */}
+            <div className="pt-3 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-neutral-500">
                 {isPostSubmission ? (
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-slate-800 font-medium">
+                    <span className="text-neutral-700 font-medium tabular-nums">
                       Submitted {new Date(currentApp.submittedAt || currentApp.updatedAt).toLocaleDateString()}
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsArnModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/70 transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-800 hover:text-neutral-950 bg-neutral-100 hover:bg-neutral-200/70 px-2.5 py-1 rounded border border-neutral-200 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       ARN Receipt Slip
@@ -967,7 +901,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   type="button"
                   onClick={handleSubmitApplication}
                   disabled={!canSubmit || isSubmitting}
-                  className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
+                  className="px-4 py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium transition-colors disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
                 >
                   <span>
                     {isSubmitting
@@ -980,9 +914,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 </button>
               )}
             </div>
-          </div>
+          </section>
 
-          {/* AI Verification Agent Panel */}
+          {/* Automated Verification Report */}
           <AiVerificationPanel application={currentApp} onRefresh={onRefresh} />
         </div>
       </div>
@@ -1025,7 +959,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
       <ConfirmDialog
         isOpen={isRevokeConfirmOpen}
         title="Revoke DigiLocker Consent?"
-        description="Revoking consent invalidates the active OAuth token and moves unsubmitted applications back to Documents Pending. This action is permanently logged."
+        description="Invalidates the active OAuth token and moves unsubmitted applications back to Documents Pending. Logged permanently."
         confirmLabel="Revoke Consent"
         destructive
         isLoading={isRevoking}

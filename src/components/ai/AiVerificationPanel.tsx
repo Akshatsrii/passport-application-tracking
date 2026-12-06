@@ -4,11 +4,9 @@ import React, { useState } from "react";
 import { AiVerificationReport, PassportApplication } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import {
-  Bot,
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Sparkles,
   RefreshCw,
 } from "lucide-react";
 
@@ -40,14 +38,14 @@ export const AiVerificationPanel: React.FC<AiVerificationPanelProps> = ({
 
       showToast({
         type: "success",
-        title: "AI Forensic Verification Complete",
-        description: `Verdict: ${json.data.report.overallVerdict.replace(/_/g, " ")} (${json.data.report.confidenceScore}% confidence).`,
+        title: "Verification Check Complete",
+        description: `${json.data.report.overallVerdict.replace(/_/g, " ")} (${json.data.report.confidenceScore}% confidence).`,
       });
       onRefresh();
     } catch (err: any) {
       showToast({
         type: "error",
-        title: "AI Agent Error",
+        title: "Verification Failed",
         description: err.message,
       });
     } finally {
@@ -63,78 +61,69 @@ export const AiVerificationPanel: React.FC<AiVerificationPanelProps> = ({
       : "bg-rose-50 text-rose-700 border-rose-200";
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-            <Bot className="w-4 h-4" />
+    <section className="bg-white rounded-lg border border-neutral-200 p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h4 className="font-semibold text-xs text-neutral-900">
+              Automated Pre-Verification Report
+            </h4>
+            {report && (
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-medium border tabular-nums ${riskBadgeClass}`}
+              >
+                {report.riskLevel} Risk &middot; {report.confidenceScore}% Confidence
+              </span>
+            )}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h4 className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
-                AI Verification Agent
-              </h4>
-              {report && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${riskBadgeClass}`}
-                >
-                  {report.riskLevel} RISK • {report.confidenceScore}% Confidence
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Automated fuzzy demographic matching, signature audit &amp; ECNR eligibility check
-            </p>
-          </div>
+          <p className="text-[11px] text-neutral-500 mt-0.5">
+            Cryptographic signature check, fuzzy name reconciliation &amp; jurisdiction audit
+          </p>
         </div>
 
         <button
           type="button"
           onClick={handleRunAgent}
           disabled={running}
-          className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 self-start sm:self-auto shrink-0"
+          className="px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 self-start sm:self-auto shrink-0"
         >
-          {running ? (
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Sparkles className="w-3.5 h-3.5 text-blue-300" />
-          )}
-          <span>
-            {running ? "Analyzing..." : report ? "Re-run AI Check" : "Run AI Verification"}
-          </span>
+          <RefreshCw className={`w-3.5 h-3.5 text-neutral-500 ${running ? "animate-spin" : ""}`} />
+          <span>{running ? "Running..." : report ? "Re-run Check" : "Run Verification"}</span>
         </button>
       </div>
 
       {!report ? (
-        <div className="p-4 rounded-lg bg-slate-50/70 border border-dashed border-slate-200 text-center space-y-1">
-          <p className="text-xs font-medium text-slate-700">
-            AI Forensic Audit has not been run on {application.id} yet.
+        <div className="py-5 px-4 rounded-md bg-neutral-50 border border-dashed border-neutral-200 text-center space-y-1">
+          <p className="text-xs font-medium text-neutral-700">
+            No automated verification report generated yet
           </p>
-          <p className="text-[11px] text-slate-500">
-            Click &ldquo;Run AI Verification&rdquo; (or link DigiLocker) to verify SHA-256 checksums, name similarity, DOB, and address jurisdiction.
+          <p className="text-[11px] text-neutral-500">
+            Runs automatically when DigiLocker records are fetched, or click &ldquo;Run Verification&rdquo; anytime.
           </p>
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Summary Banner */}
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <div className="font-semibold text-slate-900">
-                Verdict: {report.overallVerdict.replace(/_/g, " ")}
-              </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">{report.summary}</p>
+          {/* Executive Summary Row */}
+          <div className="px-3.5 py-2.5 rounded-md bg-neutral-50 border border-neutral-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="font-semibold text-neutral-900">
+                {report.overallVerdict.replace(/_/g, " ")}
+              </span>
+              <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                {report.summary}
+              </p>
             </div>
-            <div className="text-[11px] font-mono text-slate-500 shrink-0">
-              Name Match: <strong className="text-slate-900">{report.nameSimilarityScore}%</strong>
+            <div className="text-[11px] font-mono text-neutral-500 shrink-0 tabular-nums">
+              Name Match: <strong className="text-neutral-900">{report.nameSimilarityScore}%</strong>
             </div>
           </div>
 
-          {/* Checks Breakdown */}
-          <div className="grid grid-cols-1 gap-2">
+          {/* Checks List */}
+          <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-md">
             {report.checks.map((chk) => (
               <div
                 key={chk.id}
-                className="p-2.5 rounded-lg border border-slate-200/80 bg-white flex items-start justify-between gap-3 text-xs"
+                className="px-3.5 py-2.5 bg-white flex items-start justify-between gap-3 text-xs"
               >
                 <div className="flex items-start gap-2.5">
                   {chk.status === "PASS" ? (
@@ -145,13 +134,13 @@ export const AiVerificationPanel: React.FC<AiVerificationPanelProps> = ({
                     <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   )}
                   <div>
-                    <div className="font-semibold text-slate-800">{chk.label}</div>
-                    <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    <div className="font-medium text-neutral-900">{chk.label}</div>
+                    <p className="text-[11px] text-neutral-500 mt-0.5 leading-snug">
                       {chk.detail}
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                <span className="text-[11px] font-mono text-neutral-400 shrink-0 tabular-nums">
                   {chk.confidence}%
                 </span>
               </div>
@@ -160,21 +149,21 @@ export const AiVerificationPanel: React.FC<AiVerificationPanelProps> = ({
 
           {/* Operator Helper */}
           {onApplySuggestedRemark && (
-            <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-              <span className="text-slate-500 truncate">
-                AI Remark: &ldquo;{report.suggestedOperatorRemarks}&rdquo;
+            <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+              <span className="text-neutral-500 truncate">
+                Suggested Note: &ldquo;{report.suggestedOperatorRemarks}&rdquo;
               </span>
               <button
                 type="button"
                 onClick={() => onApplySuggestedRemark(report.suggestedOperatorRemarks)}
-                className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium shrink-0 self-start sm:self-auto"
+                className="px-2.5 py-1 rounded border border-neutral-200 hover:bg-neutral-50 text-neutral-700 font-medium shrink-0 self-start sm:self-auto"
               >
-                Use AI Remark
+                Use Suggested Note
               </button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 };

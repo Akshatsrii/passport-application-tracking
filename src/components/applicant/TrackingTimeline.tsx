@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import {
   Check,
-  Clock,
   Truck,
   ChevronDown,
   ChevronUp,
@@ -29,14 +28,14 @@ const PRIMARY_STAGES: PrimaryStage[] = [
   {
     id: "draft",
     label: "Profile & Draft",
-    description: "Demographics entered",
+    description: "Demographics saved",
     isComplete: (s) => s !== "DRAFT",
     isCurrent: (s) => s === "DRAFT",
   },
   {
     id: "documents",
     label: "DigiLocker KYC",
-    description: "Consent & docs linked",
+    description: "Verified records",
     isComplete: (s) =>
       [
         "DOCUMENTS_FETCHED",
@@ -53,7 +52,7 @@ const PRIMARY_STAGES: PrimaryStage[] = [
   {
     id: "submitted",
     label: "Lodged",
-    description: "Queued for review",
+    description: "In review queue",
     isComplete: (s) =>
       [
         "UNDER_OPERATOR_REVIEW",
@@ -68,7 +67,7 @@ const PRIMARY_STAGES: PrimaryStage[] = [
   {
     id: "review",
     label: "Operator Audit",
-    description: "Cross-check & approval",
+    description: "Cross-check",
     isComplete: (s) =>
       [
         "APPROVED",
@@ -76,12 +75,13 @@ const PRIMARY_STAGES: PrimaryStage[] = [
         "PASSPORT_PRINTED_SIMULATED",
         "DISPATCHED_SIMULATED",
       ].includes(s),
-    isCurrent: (s) => s === "UNDER_OPERATOR_REVIEW" || s === "ADDITIONAL_INFO_REQUESTED",
+    isCurrent: (s) =>
+      s === "UNDER_OPERATOR_REVIEW" || s === "ADDITIONAL_INFO_REQUESTED",
   },
   {
     id: "dispatched",
-    label: "Dispatch (Sim)",
-    description: "Police check & SpeedPost",
+    label: "Fulfillment",
+    description: "Police & Dispatch (Sim)",
     isComplete: (s) => s === "DISPATCHED_SIMULATED",
     isCurrent: (s) =>
       s === "APPROVED" ||
@@ -106,25 +106,25 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
       .catch(() => {});
   }, [showActivity, application.id, application.updatedAt]);
 
-  // Compute progress width percentage cleanly
   const completedCount = PRIMARY_STAGES.filter((s) => s.isComplete(currentStatus)).length;
-  const progressPct = isRejected ? 75 : Math.min(100, Math.round((completedCount / (PRIMARY_STAGES.length - 1)) * 100));
+  const progressPct = isRejected
+    ? 75
+    : Math.min(100, Math.round((completedCount / (PRIMARY_STAGES.length - 1)) * 100));
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+    <section className="bg-white rounded-lg border border-neutral-200 p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-100 gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
-              Application Progress
+            <h3 className="text-xs font-semibold text-neutral-900">
+              Application Lifecycle
             </h3>
-            <span className="font-mono text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/60">
+            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-200/70">
               {application.id}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {application.rpoLocation} • {application.serviceType.replace(/_/g, " ")} •{" "}
+          <p className="text-xs text-neutral-500 mt-0.5">
+            {application.rpoLocation} &middot; {application.serviceType.replace(/_/g, " ")} &middot;{" "}
             {application.bookletType.replace("_", " ")}
           </p>
         </div>
@@ -132,61 +132,51 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
         <StatusBadge status={currentStatus} size="md" />
       </div>
 
-      {/* Police Verification Case Card */}
+      {/* Police Verification Case Banner */}
       {application.policeVerification && (
-        <div className="mt-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="space-y-0.5">
-            <div className="font-semibold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-teal-600" />
-              <span>Police Verification Case: {application.policeVerification.caseId}</span>
-              <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200">
-                {application.policeVerification.status.replace(/_/g, " ")}
+        <div className="mt-4 px-3.5 py-2.5 rounded-md bg-neutral-50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
+            <div>
+              <span className="font-medium text-neutral-900">
+                Police Case {application.policeVerification.caseId}
+              </span>
+              <span className="text-neutral-500 ml-2 text-[11px]">
+                {application.policeVerification.policeStation} &middot;{" "}
+                {application.policeVerification.officerAssigned}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 pl-6">
-              {application.policeVerification.policeStation} •{" "}
-              {application.policeVerification.officerAssigned} (
-              {application.policeVerification.verificationMode.replace(/_/g, " ")})
-            </p>
           </div>
-          <span className="text-[10px] font-mono text-slate-400 pl-6 sm:pl-0">
-            Updated {new Date(application.policeVerification.updatedAt).toLocaleDateString()}
+          <span className="text-[11px] font-medium text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/70 self-start sm:self-auto">
+            {application.policeVerification.status.replace(/_/g, " ")}
           </span>
         </div>
       )}
 
-      {/* Dispatched India Post Banner */}
+      {/* Dispatched Banner */}
       {application.trackingNumber && (
-        <div className="mt-4 p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-              <Truck className="w-4 h-4" />
-            </div>
+        <div className="mt-3 px-3.5 py-2.5 rounded-md bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
+            <Truck className="w-4 h-4 text-emerald-700 shrink-0" />
             <div>
-              <div className="text-xs font-semibold text-emerald-950 flex items-center gap-2">
-                <span>Dispatched via India Post SpeedPost</span>
-                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
-                  SIMULATED
-                </span>
-              </div>
-              <div className="font-mono text-xs text-emerald-800 mt-0.5">
-                Tracking ID: <strong className="font-bold">{application.trackingNumber}</strong>
-              </div>
+              <span className="font-medium text-emerald-950">
+                India Post SpeedPost Dispatched (Simulated)
+              </span>
+              <span className="font-mono text-emerald-800 ml-2 font-semibold">
+                {application.trackingNumber}
+              </span>
             </div>
           </div>
-          <span className="text-[11px] text-emerald-700 font-medium">
-            Estimated delivery: 2–3 business days
-          </span>
+          <span className="text-[11px] text-emerald-800">Estimated delivery: 2–3 days</span>
         </div>
       )}
 
-      {/* Horizontal Stepper */}
+      {/* Minimal Stepper */}
       <div className="mt-6 mb-2">
         <div className="relative">
-          {/* Background & Fill Track */}
-          <div className="hidden md:block absolute top-4 left-10 right-10 h-0.5 bg-slate-200 z-0" />
+          <div className="hidden md:block absolute top-3.5 left-10 right-10 h-px bg-neutral-200 z-0" />
           <div
-            className="hidden md:block absolute top-4 left-10 h-0.5 bg-slate-900 z-0 transition-all duration-500"
+            className="hidden md:block absolute top-3.5 left-10 h-[2px] bg-[#132B47] z-0 transition-all duration-500"
             style={{ width: `calc(${progressPct}% - 2.5rem)` }}
           />
 
@@ -196,43 +186,32 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
               const current = stage.isCurrent(currentStatus) && !isRejected;
 
               return (
-                <div
-                  key={stage.id}
-                  className="flex md:flex-col items-center gap-3 md:gap-2"
-                >
+                <div key={stage.id} className="flex md:flex-col items-center gap-3 md:gap-2">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 transition-all ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 transition-colors tabular-nums ${
                       completed
-                        ? "bg-slate-900 text-white"
+                        ? "bg-[#132B47] text-white"
                         : current
-                        ? "bg-blue-600 text-white ring-4 ring-blue-50"
-                        : "bg-white border-2 border-slate-200 text-slate-400"
+                        ? "bg-blue-700 text-white ring-4 ring-blue-50"
+                        : "bg-white border border-neutral-300 text-neutral-400"
                     }`}
                   >
-                    {completed ? (
-                      <Check className="w-4 h-4" />
-                    ) : current ? (
-                      <Clock className="w-4 h-4" />
-                    ) : (
-                      <span>{idx + 1}</span>
-                    )}
+                    {completed ? <Check className="w-3.5 h-3.5" /> : <span>{idx + 1}</span>}
                   </div>
 
                   <div className="md:text-center">
                     <div
-                      className={`text-xs font-semibold ${
+                      className={`text-xs font-medium ${
                         current
-                          ? "text-blue-700"
+                          ? "text-blue-700 font-semibold"
                           : completed
-                          ? "text-slate-900"
-                          : "text-slate-400"
+                          ? "text-neutral-900"
+                          : "text-neutral-400"
                       }`}
                     >
                       {stage.label}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {stage.description}
-                    </div>
+                    <div className="text-[11px] text-neutral-500 mt-0.5">{stage.description}</div>
                   </div>
                 </div>
               );
@@ -241,17 +220,17 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
         </div>
       </div>
 
-      {/* Expandable Activity & Review History */}
-      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span className="text-[11px] text-slate-400">
-          Last updated {new Date(application.updatedAt).toLocaleString()}
+      {/* Footer Toggle */}
+      <div className="mt-5 pt-3 border-t border-neutral-100 flex items-center justify-between">
+        <span className="text-[11px] text-neutral-400 tabular-nums">
+          Updated {new Date(application.updatedAt).toLocaleString()}
         </span>
         <button
           onClick={() => setShowActivity(!showActivity)}
-          className="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 transition-colors"
+          className="text-xs font-medium text-neutral-600 hover:text-neutral-900 inline-flex items-center gap-1 transition-colors"
         >
           <History className="w-3.5 h-3.5" />
-          <span>{showActivity ? "Hide Activity Log" : "View Activity & Remarks"}</span>
+          <span>{showActivity ? "Hide Activity" : "Activity & Review Log"}</span>
           {showActivity ? (
             <ChevronUp className="w-3.5 h-3.5" />
           ) : (
@@ -261,26 +240,24 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
       </div>
 
       {showActivity && (
-        <div className="mt-3 pt-3 border-t border-slate-100 space-y-3">
+        <div className="mt-3 pt-3 border-t border-neutral-100 space-y-3">
           {application.operatorReviews.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
-                Operator Review Decisions
-              </div>
+              <div className="text-[11px] font-medium text-neutral-500">Operator Decisions</div>
               {application.operatorReviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start justify-between gap-2"
+                  className="p-2.5 rounded-md bg-neutral-50 border border-neutral-200/80 text-xs flex items-start justify-between gap-2"
                 >
                   <div>
-                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
-                      {rev.operatorName} —{" "}
+                    <div className="font-medium text-neutral-900">
+                      {rev.operatorName}{" "}
+                      <span className="text-neutral-400">&middot;</span>{" "}
                       <span className="text-blue-700">{rev.decision.replace(/_/g, " ")}</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 mt-0.5">{rev.remarks}</p>
+                    <p className="text-[11px] text-neutral-600 mt-0.5">{rev.remarks}</p>
                   </div>
-                  <span className="text-[10px] text-slate-400 whitespace-nowrap">
+                  <span className="text-[10px] text-neutral-400 tabular-nums whitespace-nowrap">
                     {new Date(rev.reviewedAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -288,24 +265,23 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+          <div className="space-y-1">
+            <div className="text-[11px] font-medium text-neutral-500">
               Audit Events ({appLogs.length})
             </div>
-            <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
+            <div className="divide-y divide-neutral-100 border border-neutral-200/80 rounded-md max-h-44 overflow-y-auto">
               {appLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between py-1.5 px-2.5 rounded bg-slate-50/70 text-[11px]"
+                  className="flex items-center justify-between py-1.5 px-3 text-[11px] bg-white"
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-neutral-800">
                       {log.action.replace(/STATUS_TRANSITION_/g, "Moved to ")}
                     </span>
-                    <span className="text-slate-400">by {log.actorName}</span>
+                    <span className="text-neutral-400">by {log.actorName}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-slate-400 shrink-0 ml-2">
+                  <span className="font-mono text-[10px] text-neutral-400 shrink-0 ml-2 tabular-nums">
                     {new Date(log.timestamp).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -317,6 +293,6 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
