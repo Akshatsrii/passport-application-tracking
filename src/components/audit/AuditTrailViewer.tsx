@@ -78,43 +78,43 @@ export const AuditTrailViewer: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Header Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white px-5 py-4 rounded-lg border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-neutral-900 tracking-tight">
             Cryptographic Audit Ledger
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Append-only SHA-256 hash-chained log of every state change, consent, and review.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Filter by App ID..."
               value={filterAppId}
               onChange={(e) => setFilterAppId(e.target.value)}
-              className="text-xs pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 w-44"
+              className="text-xs pl-8 pr-3 py-1.5 border border-neutral-200 rounded-md focus:outline-none focus:border-[#132B47] w-44 text-neutral-900 placeholder:text-neutral-400"
             />
           </div>
           <button
             onClick={fetchLogs}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-700 flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${
-                isLoading ? "animate-spin text-blue-600" : "text-slate-400"
+                isLoading ? "animate-spin text-[#132B47]" : "text-neutral-400"
               }`}
             />
             Refresh
           </button>
           <button
             onClick={handleExportJson}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-700 flex items-center gap-1.5 transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-500" />
             Export JSON
           </button>
         </div>
@@ -123,25 +123,25 @@ export const AuditTrailViewer: React.FC = () => {
       {/* Integrity Banner */}
       {integrity && (
         <div
-          className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border text-xs gap-3 ${
+          className={`flex flex-col sm:flex-row sm:items-center justify-between px-4 py-3 rounded-lg border text-xs gap-3 ${
             integrity.isChainIntact
-              ? "bg-white border-slate-200 text-slate-700 shadow-xs"
+              ? "bg-white border-neutral-200 text-neutral-700"
               : "bg-rose-50 border-rose-200 text-rose-900"
           }`}
         >
           <div className="flex items-center gap-2.5">
             {integrity.isChainIntact ? (
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
             ) : (
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" />
             )}
             <div>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-neutral-900">
                 {integrity.isChainIntact
                   ? "Cryptographic Chain Verified"
                   : "Tamper Warning: Hash Mismatch Detected"}
               </span>
-              <span className="text-slate-500 ml-2">
+              <span className="text-neutral-500 ml-2 tabular-nums">
                 {integrity.isChainIntact
                   ? `${integrity.verifiedRecordsCount} sequential records validated.`
                   : integrity.tamperDetail}
@@ -154,7 +154,7 @@ export const AuditTrailViewer: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSimulateTamper}
-                className="text-[11px] font-medium text-slate-600 hover:text-slate-900 underline underline-offset-2 inline-flex items-center gap-1"
+                className="text-[11px] font-medium text-neutral-600 hover:text-neutral-900 underline underline-offset-2 inline-flex items-center gap-1"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                 Simulate Tamper Attack
@@ -163,7 +163,7 @@ export const AuditTrailViewer: React.FC = () => {
               <button
                 type="button"
                 onClick={fetchLogs}
-                className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 bg-emerald-100 px-2.5 py-1 rounded-md"
+                className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-md"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Restore Ledger Integrity
@@ -174,11 +174,11 @@ export const AuditTrailViewer: React.FC = () => {
       )}
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-lg border border-neutral-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-600 font-medium text-[11px]">
+              <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-semibold uppercase tracking-wider text-[10px]">
                 <th className="py-2.5 px-3 w-8"></th>
                 <th className="py-2.5 px-3">Timestamp</th>
                 <th className="py-2.5 px-3">Application</th>
@@ -188,7 +188,7 @@ export const AuditTrailViewer: React.FC = () => {
                 <th className="py-2.5 px-3 font-mono">Checksum (SHA-256)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-200/80">
               {logs.map((log) => {
                 const isCorrupted =
                   !integrity?.isChainIntact && log.id === integrity?.corruptedLogId;
@@ -201,17 +201,17 @@ export const AuditTrailViewer: React.FC = () => {
                       className={`cursor-pointer transition-colors ${
                         isCorrupted
                           ? "bg-rose-50/80 font-medium"
-                          : "hover:bg-slate-50/60"
+                          : "hover:bg-neutral-50/70"
                       }`}
                     >
-                      <td className="py-2.5 px-3 text-slate-400">
+                      <td className="py-2.5 px-3 text-neutral-400">
                         {isExpanded ? (
                           <ChevronDown className="w-3.5 h-3.5" />
                         ) : (
                           <ChevronRight className="w-3.5 h-3.5" />
                         )}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-500 font-mono text-[11px]">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-neutral-500 font-mono text-[11px] tabular-nums">
                         {new Date(log.timestamp).toLocaleString([], {
                           month: "short",
                           day: "numeric",
@@ -219,58 +219,58 @@ export const AuditTrailViewer: React.FC = () => {
                           minute: "2-digit",
                         })}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-slate-700">
+                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-neutral-800">
                         {log.applicationId || "SYSTEM"}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-700">
-                        <span className="font-medium">{log.actorName}</span>{" "}
-                        <span className="text-[10px] text-slate-400">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-neutral-700">
+                        <span className="font-medium text-neutral-900">{log.actorName}</span>{" "}
+                        <span className="text-[10px] text-neutral-400">
                           ({log.actorRole.toLowerCase()})
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap font-medium text-slate-900">
+                      <td className="py-2.5 px-3 whitespace-nowrap font-medium text-neutral-900">
                         {log.action.replace(/STATUS_TRANSITION_/g, "TRANSITION: ")}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         {log.previousStatus && log.newStatus ? (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-neutral-500 font-mono">
                             {log.previousStatus} &rarr;{" "}
-                            <span className="text-slate-900 font-medium">
+                            <span className="text-neutral-900 font-medium">
                               {log.newStatus}
                             </span>
                           </span>
                         ) : log.newStatus ? (
-                          <span className="text-[11px] text-slate-900 font-medium">
+                          <span className="text-[11px] text-neutral-900 font-mono font-medium">
                             {log.newStatus}
                           </span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-neutral-400">—</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[10px]">
+                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[10px] tabular-nums">
                         {isCorrupted ? (
-                          <span className="text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded">
+                          <span className="text-rose-700 font-bold bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded">
                             {log.checksum.slice(0, 14)}... (BROKEN)
                           </span>
                         ) : (
-                          <span className="text-slate-400">
+                          <span className="text-neutral-500">
                             {log.checksum.slice(0, 14)}...
                           </span>
                         )}
                       </td>
                     </tr>
                     {isExpanded && (
-                      <tr className="bg-slate-50/70">
-                        <td colSpan={7} className="px-6 py-3 text-[11px] font-mono text-slate-600 space-y-1.5">
+                      <tr className="bg-neutral-50/70">
+                        <td colSpan={7} className="px-6 py-3 text-[11px] font-mono text-neutral-600 space-y-1.5">
                           <div>
-                            <strong className="text-slate-800">Block ID:</strong> {log.id} •{" "}
-                            <strong className="text-slate-800">Prev Hash:</strong>{" "}
+                            <strong className="text-neutral-900">Block ID:</strong> {log.id} •{" "}
+                            <strong className="text-neutral-900">Prev Hash:</strong>{" "}
                             {log.prevChecksum?.slice(0, 24)}...
                           </div>
                           <div>
-                            <strong className="text-slate-800">Curr Hash:</strong> {log.checksum}
+                            <strong className="text-neutral-900">Curr Hash:</strong> {log.checksum}
                           </div>
-                          <pre className="p-2.5 bg-white border border-slate-200 rounded-lg text-[10px] overflow-x-auto text-slate-700">
+                          <pre className="p-2.5 bg-white border border-neutral-200 rounded-md text-[10px] overflow-x-auto text-neutral-700">
                             {JSON.stringify(log.details, null, 2)}
                           </pre>
                         </td>

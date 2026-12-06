@@ -51,7 +51,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 flex items-start gap-3 transition-all"
+            className="pointer-events-auto bg-white border border-neutral-200 rounded-lg shadow-lg p-3.5 flex items-start gap-3 transition-all"
           >
             {t.type === "success" && (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -60,19 +60,20 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             )}
             {t.type === "info" && (
-              <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-[#132B47] shrink-0 mt-0.5" />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-slate-900">{t.title}</p>
+              <p className="text-xs font-semibold text-neutral-900">{t.title}</p>
               {t.description && (
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">
                   {t.description}
                 </p>
               )}
             </div>
             <button
               onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded"
+              className="text-neutral-400 hover:text-neutral-700 p-0.5 rounded"
+              aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
             </button>

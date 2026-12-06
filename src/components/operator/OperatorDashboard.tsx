@@ -170,8 +170,8 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
   if (!activeApp) {
     return (
-      <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-        <p className="text-xs text-slate-500">No applications in queue.</p>
+      <div className="p-12 text-center bg-white rounded-lg border border-neutral-200">
+        <p className="text-xs text-neutral-500">No applications in queue.</p>
       </div>
     );
   }
@@ -184,27 +184,27 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
     activeApp.status === "SUBMITTED" || activeApp.status === "UNDER_OPERATOR_REVIEW";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Header & Filter Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white px-5 py-4 rounded-lg border border-neutral-200">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-neutral-900 tracking-tight">
             Verification &amp; Audit Queue
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Officer: Vikram Joshi (OP-402) • Regional Passport Desk
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search ARN, name, RPO..."
-              className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 w-full sm:w-48"
+              className="pl-8 pr-3 py-1.5 text-xs border border-neutral-200 rounded-md focus:outline-none focus:border-[#132B47] w-full sm:w-52 text-neutral-900 placeholder:text-neutral-400"
             />
           </div>
 
@@ -213,10 +213,10 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
               <button
                 key={f}
                 onClick={() => setStatusFilter(f)}
-                className={`px-2.5 py-1.5 text-xs rounded-lg font-medium transition-colors ${
+                className={`px-2.5 py-1.5 text-[11px] rounded-md font-medium transition-colors ${
                   statusFilter === f
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:text-slate-900"
+                    ? "bg-[#132B47] text-white"
+                    : "bg-neutral-100 text-neutral-600 hover:text-neutral-900"
                 }`}
               >
                 {f}
@@ -227,21 +227,24 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
       </div>
 
       {/* Main Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Queue */}
-        <div className="lg:col-span-1 bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs space-y-3 h-fit">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span className="text-xs font-semibold text-slate-700">
-              Queue ({filteredApps.length})
+        <div className="lg:col-span-4 bg-white rounded-lg border border-neutral-200 overflow-hidden h-fit">
+          <div className="px-4 py-3 border-b border-neutral-200 bg-neutral-50/70 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              Queue
+            </span>
+            <span className="text-[11px] font-mono font-medium text-neutral-700 tabular-nums">
+              {filteredApps.length}
             </span>
           </div>
 
           {filteredApps.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-400">
+            <div className="py-10 text-center text-xs text-neutral-400">
               No matching applications.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-neutral-200/80">
               {filteredApps.map((app) => {
                 const isSelected = app.id === activeApp.id;
                 const hasFlag =
@@ -256,24 +259,24 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                       setSelectedAppId(app.id);
                       setCheckedDocs([]);
                     }}
-                    className={`p-3 rounded-xl border text-xs cursor-pointer transition-all ${
+                    className={`px-4 py-3 text-xs cursor-pointer transition-colors ${
                       isSelected
-                        ? "border-slate-900 bg-slate-50 shadow-xs"
-                        : "border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/40"
+                        ? "bg-blue-50/30 border-l-2 border-l-[#132B47]"
+                        : "hover:bg-neutral-50/80"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-semibold text-slate-900 truncate">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-neutral-900 truncate">
                         {app.profile.fullName}
                       </span>
                       {hasFlag && (
-                        <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200 shrink-0">
+                        <span className="text-[10px] font-medium text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
                           Flagged
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center justify-between text-slate-500 text-[11px] mt-1.5">
-                      <span className="font-mono">{app.id}</span>
+                    <div className="flex items-center justify-between text-neutral-500 text-[11px] mt-1.5">
+                      <span className="font-mono tabular-nums">{app.id}</span>
                       <StatusBadge status={app.status} />
                     </div>
                   </div>
@@ -284,37 +287,37 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
         </div>
 
         {/* Right Detail Panel */}
-        <div className="lg:col-span-3 space-y-4">
+        <div className="lg:col-span-8 space-y-4">
           {/* Active Application Summary */}
-          <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white rounded-lg border border-neutral-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="font-semibold text-sm text-slate-900">
+                <h3 className="font-semibold text-sm text-neutral-900">
                   {activeApp.profile.fullName}
                 </h3>
-                <span className="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                <span className="font-mono text-xs text-neutral-700 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded tabular-nums">
                   {activeApp.id}
                 </span>
                 <StatusBadge status={activeApp.status} />
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-neutral-500 mt-1">
                 {activeApp.serviceType.replace(/_/g, " ")} • {activeApp.rpoLocation} •{" "}
                 {activeApp.bookletType.replace("_", " ")}
               </p>
             </div>
 
-            <div className="text-xs text-slate-500 flex flex-col sm:items-end gap-1">
-              <span>
+            <div className="text-xs text-neutral-500 flex flex-col sm:items-end gap-1.5">
+              <span className="text-[11px] tabular-nums">
                 {activeApp.submittedAt
                   ? `Submitted ${new Date(activeApp.submittedAt).toLocaleDateString()}`
                   : "Not submitted yet"}
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-medium border tabular-nums ${
                     activeApp.feePayment?.status === "PAID_SIMULATED"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-slate-100 text-slate-600 border-slate-200"
+                      : "bg-neutral-50 text-neutral-600 border-neutral-200"
                   }`}
                 >
                   {activeApp.feePayment?.status === "PAID_SIMULATED"
@@ -322,10 +325,10 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     : "Fee Unpaid"}
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-medium border font-mono tabular-nums ${
                     activeApp.appointment
-                      ? "bg-blue-50 text-blue-700 border-blue-200"
-                      : "bg-slate-100 text-slate-600 border-slate-200"
+                      ? "bg-blue-50 text-[#0B47A8] border-blue-200"
+                      : "bg-neutral-50 text-neutral-600 border-neutral-200"
                   }`}
                 >
                   {activeApp.appointment
@@ -336,7 +339,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
             </div>
           </div>
 
-          {/* AI Verification Agent Assistant */}
+          {/* Pre-Verification Agent Assistant */}
           <AiVerificationPanel
             application={activeApp}
             onRefresh={onRefresh}
@@ -344,28 +347,28 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
           />
 
           {/* Side-by-Side Reconciliation Table */}
-          <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-xs space-y-4">
-            <h4 className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
+          <div className="bg-white rounded-lg border border-neutral-200 p-5 space-y-4">
+            <h4 className="font-semibold text-[11px] text-neutral-500 uppercase tracking-wider">
               Demographic Cross-Verification
             </h4>
 
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-neutral-200 rounded-md">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-medium text-[11px]">
+                  <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-semibold uppercase tracking-wider text-[10px]">
                     <th className="py-2.5 px-3.5">Field</th>
                     <th className="py-2.5 px-3.5">Self-Reported</th>
                     <th className="py-2.5 px-3.5">DigiLocker Issuer Record</th>
                     <th className="py-2.5 px-3.5">Reconciliation</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-neutral-200/80">
                   <tr>
-                    <td className="py-2.5 px-3.5 font-medium text-slate-600">Full Name</td>
-                    <td className="py-2.5 px-3.5 text-slate-900 font-medium">
+                    <td className="py-2.5 px-3.5 font-medium text-neutral-500">Full Name</td>
+                    <td className="py-2.5 px-3.5 text-neutral-900 font-medium">
                       {activeApp.profile.fullName}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-900">
+                    <td className="py-2.5 px-3.5 text-neutral-900">
                       {aadhaarDoc ? aadhaarDoc.metadata?.nameInDoc : "—"}
                       {classXDoc &&
                         classXDoc.metadata?.nameInDoc !== aadhaarDoc?.metadata?.nameInDoc && (
@@ -376,13 +379,13 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     </td>
                     <td className="py-2.5 px-3.5">
                       {!aadhaarDoc ? (
-                        <span className="text-[11px] text-slate-400">Awaiting fetch</span>
+                        <span className="text-[11px] text-neutral-400">Awaiting fetch</span>
                       ) : activeApp.flags.hasNameMismatch ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                           Name variation
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                           <Check className="w-3 h-3" /> Exact match
                         </span>
                       )}
@@ -390,18 +393,18 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                   </tr>
 
                   <tr>
-                    <td className="py-2.5 px-3.5 font-medium text-slate-600">Date of Birth</td>
-                    <td className="py-2.5 px-3.5 text-slate-900">
+                    <td className="py-2.5 px-3.5 font-medium text-neutral-500">Date of Birth</td>
+                    <td className="py-2.5 px-3.5 text-neutral-900 font-mono tabular-nums">
                       {activeApp.profile.dateOfBirth}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-900">
+                    <td className="py-2.5 px-3.5 text-neutral-900 font-mono tabular-nums">
                       {aadhaarDoc ? aadhaarDoc.metadata?.dobInDoc : "—"}
                     </td>
                     <td className="py-2.5 px-3.5">
                       {!aadhaarDoc ? (
-                        <span className="text-[11px] text-slate-400">Awaiting fetch</span>
+                        <span className="text-[11px] text-neutral-400">Awaiting fetch</span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                           <Check className="w-3 h-3" /> Verified
                         </span>
                       )}
@@ -409,40 +412,40 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                   </tr>
 
                   <tr>
-                    <td className="py-2.5 px-3.5 font-medium text-slate-600">Aadhaar Ref</td>
-                    <td className="py-2.5 px-3.5 font-mono text-slate-800">
+                    <td className="py-2.5 px-3.5 font-medium text-neutral-500">Aadhaar Ref</td>
+                    <td className="py-2.5 px-3.5 font-mono text-neutral-800 tabular-nums">
                       {activeApp.profile.aadhaarNumberMasked}
                     </td>
-                    <td className="py-2.5 px-3.5 font-mono text-slate-800">
+                    <td className="py-2.5 px-3.5 font-mono text-neutral-800 tabular-nums">
                       {aadhaarDoc?.documentNumberMasked || "—"}
                     </td>
                     <td className="py-2.5 px-3.5">
                       {aadhaarDoc ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                           <Check className="w-3 h-3" /> Signed
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400">—</span>
+                        <span className="text-[11px] text-neutral-400">—</span>
                       )}
                     </td>
                   </tr>
 
                   <tr>
-                    <td className="py-2.5 px-3.5 font-medium text-slate-600">Address</td>
-                    <td className="py-2.5 px-3.5 text-slate-900 leading-snug">
+                    <td className="py-2.5 px-3.5 font-medium text-neutral-500">Address</td>
+                    <td className="py-2.5 px-3.5 text-neutral-900 leading-snug">
                       {activeApp.profile.permanentAddress.street},{" "}
                       {activeApp.profile.permanentAddress.city}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-900 leading-snug">
+                    <td className="py-2.5 px-3.5 text-neutral-900 leading-snug">
                       {aadhaarDoc?.metadata?.addressInDoc || "—"}
                     </td>
                     <td className="py-2.5 px-3.5">
                       {aadhaarDoc ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                           <Check className="w-3 h-3" /> Verified
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400">—</span>
+                        <span className="text-[11px] text-neutral-400">—</span>
                       )}
                     </td>
                   </tr>
@@ -452,31 +455,31 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
             {/* Documents Checklist Inspection */}
             {activeApp.documents.length > 0 && (
-              <div className="pt-2 space-y-2">
-                <span className="text-xs font-medium text-slate-700">
-                  Attached Proofs ({activeApp.documents.length}):
+              <div className="pt-1 space-y-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                  Attached Proofs ({activeApp.documents.length})
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {activeApp.documents.map((doc) => (
                     <div
                       key={doc.id}
-                      className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50 transition-colors"
+                      className="flex items-center justify-between px-3 py-2.5 rounded-md border border-neutral-200 text-xs hover:bg-neutral-50 transition-colors"
                     >
                       <label className="flex items-center gap-2 cursor-pointer flex-1 truncate">
                         <input
                           type="checkbox"
                           checked={checkedDocs.includes(doc.id)}
                           onChange={() => toggleDocChecked(doc.id)}
-                          className="rounded text-slate-900"
+                          className="rounded border-neutral-300 text-[#132B47]"
                         />
-                        <span className="font-medium text-slate-800 truncate">
+                        <span className="font-medium text-neutral-800 truncate">
                           {doc.title}
                         </span>
                       </label>
                       <button
                         type="button"
                         onClick={() => setInspectDoc(doc)}
-                        className="text-[11px] text-blue-700 hover:text-blue-900 font-medium ml-2 shrink-0 inline-flex items-center gap-1"
+                        className="text-[11px] text-[#132B47] hover:underline font-medium ml-2 shrink-0 inline-flex items-center gap-1"
                       >
                         <Eye className="w-3 h-3" />
                         Inspect
@@ -489,13 +492,13 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
             {/* Decision Controls */}
             {canReview ? (
-              <div className="pt-3 border-t border-slate-100 space-y-3">
+              <div className="pt-4 border-t border-neutral-200 space-y-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-slate-700">
-                      Official Audit Remarks (Required):
+                    <label className="block text-xs font-semibold text-neutral-800">
+                      Official Audit Remarks (Required)
                     </label>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-neutral-400">
                       Logged permanently in SHA-256 audit ledger
                     </span>
                   </div>
@@ -504,7 +507,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                     placeholder="Enter audit decision rationale..."
-                    className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full text-xs p-2.5 border border-neutral-300 rounded-md focus:outline-none focus:border-[#132B47] text-neutral-900"
                   />
                   {/* Quick Presets */}
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -513,7 +516,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                         key={i}
                         type="button"
                         onClick={() => setRemarks(preset)}
-                        className="text-[10px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors truncate max-w-xs"
+                        className="text-[10px] px-2 py-1 rounded-md bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors truncate max-w-xs"
                       >
                         + {preset.slice(0, 42)}...
                       </button>
@@ -526,7 +529,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     type="button"
                     onClick={() => handleDecision("APPROVED")}
                     disabled={isProcessing || !remarks.trim()}
-                    className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-40"
+                    className="px-4 py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium transition-colors disabled:opacity-40"
                   >
                     Approve Application
                   </button>
@@ -535,7 +538,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     type="button"
                     onClick={() => handleDecision("ADDITIONAL_INFO_REQUESTED")}
                     disabled={isProcessing || !remarks.trim()}
-                    className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors disabled:opacity-40"
+                    className="px-4 py-2 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium transition-colors disabled:opacity-40"
                   >
                     Request Clarification
                   </button>
@@ -544,14 +547,14 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     type="button"
                     onClick={() => handleDecision("REJECTED")}
                     disabled={isProcessing || !remarks.trim()}
-                    className="px-4 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition-colors disabled:opacity-40"
+                    className="px-4 py-2 rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium transition-colors disabled:opacity-40"
                   >
                     Reject
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="pt-3 border-t border-slate-100 text-xs text-slate-500">
+              <div className="pt-3 border-t border-neutral-200 text-xs text-neutral-500">
                 {activeApp.status === "DRAFT" ||
                 activeApp.status === "DOCUMENTS_PENDING" ||
                 activeApp.status === "CONSENT_GRANTED" ||
@@ -569,10 +572,10 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
             {/* Downstream Fulfillment Simulation */}
             {activeApp.status === "APPROVED" && (
-              <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="mt-3 p-3.5 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-slate-600" />
-                  <span className="text-slate-700 font-medium">
+                  <Compass className="w-4 h-4 text-neutral-600" />
+                  <span className="text-neutral-800 font-medium">
                     Next Simulated Stage: Police Verification Check
                   </span>
                 </div>
@@ -585,7 +588,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     )
                   }
                   disabled={isProcessing}
-                  className="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1.5 self-start sm:self-auto"
+                  className="px-3.5 py-1.5 rounded-md bg-[#132B47] text-white text-xs font-medium hover:bg-[#1B3B61] inline-flex items-center gap-1.5 self-start sm:self-auto"
                 >
                   <span>Advance to Police Check</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -594,10 +597,10 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
             )}
 
             {activeApp.status === "POLICE_VERIFICATION_SIMULATED" && (
-              <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="mt-3 p-3.5 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <Printer className="w-4 h-4 text-slate-600" />
-                  <span className="text-slate-700 font-medium">
+                  <Printer className="w-4 h-4 text-neutral-600" />
+                  <span className="text-neutral-800 font-medium">
                     Next Simulated Stage: Booklet Printing at RPO
                   </span>
                 </div>
@@ -610,7 +613,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     )
                   }
                   disabled={isProcessing}
-                  className="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1.5 self-start sm:self-auto"
+                  className="px-3.5 py-1.5 rounded-md bg-[#132B47] text-white text-xs font-medium hover:bg-[#1B3B61] inline-flex items-center gap-1.5 self-start sm:self-auto"
                 >
                   <span>Advance to Printing</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -619,10 +622,10 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
             )}
 
             {activeApp.status === "PASSPORT_PRINTED_SIMULATED" && (
-              <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="mt-3 p-3.5 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-slate-600" />
-                  <span className="text-slate-700 font-medium">
+                  <Truck className="w-4 h-4 text-neutral-600" />
+                  <span className="text-neutral-800 font-medium">
                     Next Simulated Stage: India Post SpeedPost Dispatch
                   </span>
                 </div>
@@ -635,7 +638,7 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     )
                   }
                   disabled={isProcessing}
-                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 inline-flex items-center gap-1.5 self-start sm:self-auto"
+                  className="px-3.5 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 inline-flex items-center gap-1.5 self-start sm:self-auto"
                 >
                   <span>Simulate Dispatch</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -645,27 +648,27 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
             {/* Past Reviews History */}
             {activeApp.operatorReviews.length > 0 && (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="pt-4 border-t border-neutral-200 space-y-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
                   Review Decision History
                 </span>
                 <div className="space-y-1.5">
                   {activeApp.operatorReviews.map((rev) => (
                     <div
                       key={rev.id}
-                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-xs flex items-start justify-between gap-2"
+                      className="p-3 rounded-md bg-neutral-50 border border-neutral-200 text-xs flex items-start justify-between gap-2"
                     >
                       <div>
-                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
+                        <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-neutral-600" />
                           {rev.operatorName} •{" "}
-                          <span className="text-blue-700">
+                          <span className="text-[#132B47]">
                             {rev.decision.replace(/_/g, " ")}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">{rev.remarks}</p>
+                        <p className="text-[11px] text-neutral-600 mt-0.5">{rev.remarks}</p>
                       </div>
-                      <span className="text-[10px] text-slate-400 whitespace-nowrap">
+                      <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap tabular-nums">
                         {new Date(rev.reviewedAt).toLocaleString()}
                       </span>
                     </div>
