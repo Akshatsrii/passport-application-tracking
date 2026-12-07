@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
-import { digiLockerAdapter } from "@/lib/digilocker/mock-adapter";
+import { getActiveDigiLockerAdapter } from "@/lib/digilocker";
+import { getIntegrationStatus } from "@/lib/integrations/config";
 import { withApiHandler } from "@/lib/api/handler";
 
 export const GET = withApiHandler(
@@ -8,6 +9,9 @@ export const GET = withApiHandler(
   async (_request, _ctx, meta) => {
     const apps = db.getApplications();
     const auditCheck = db.verifyAuditChain();
+    const { adapter } = getActiveDigiLockerAdapter();
+    const integrations = getIntegrationStatus();
+
     const storageBackend = process.env.DATABASE_URL
       ? "postgresql-configured"
       : process.env.VERCEL
@@ -27,8 +31,15 @@ export const GET = withApiHandler(
           status: "UP",
         },
         digilockerAdapter: {
-          name: digiLockerAdapter.getAdapterName(),
-          isMock: digiLockerAdapter.isMock(),
+          name: adapter.getAdapterName(),
+          isMock: adapter.isMock(),
+          mode: integrations.digilocker.mode,
+          status: "UP",
+        },
+        phonepeGateway: {
+          configured: integrations.phonepe.configured,
+          environment: integrations.phonepe.environment,
+          upiVpa: integrations.phonepe.upiVpa,
           status: "UP",
         },
         auditLedger: {

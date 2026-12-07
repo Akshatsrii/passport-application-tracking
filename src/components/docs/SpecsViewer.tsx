@@ -10,7 +10,8 @@ interface HealthPayload {
   uptimeSeconds: number;
   services: {
     storage: { mode: string; applicationsCount: number; status: string };
-    digilockerAdapter: { name: string; isMock: boolean; status: string };
+    digilockerAdapter: { name: string; isMock: boolean; mode?: string; status: string };
+    phonepeGateway?: { configured: boolean; environment: string; upiVpa: string; status: string };
     auditLedger: { isChainIntact: boolean; recordsVerified: number; algorithm: string };
   };
 }
@@ -106,13 +107,21 @@ export const SpecsViewer: React.FC = () => {
             <div className="bg-white p-3.5 rounded-md border border-neutral-200 space-y-1">
               <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
                 <Server className="w-3.5 h-3.5 text-neutral-500" />
-                DigiLocker Adapter
+                DigiLocker &amp; PhonePe Gateways
               </div>
               <div className="text-neutral-600 truncate" title={health.services.digilockerAdapter.name}>
-                {health.services.digilockerAdapter.name}
+                DigiLocker:{" "}
+                <span className="font-mono text-neutral-800">
+                  {health.services.digilockerAdapter.isMock ? "Sandbox Mock" : "Live MeriPehchaan"}
+                </span>
               </div>
               <div className="text-neutral-500">
-                Boundary: <span className="font-mono text-neutral-800">IDigiLockerAdapter (Mock)</span>
+                PhonePe PG:{" "}
+                <span className="font-mono text-neutral-800">
+                  {health.services.phonepeGateway?.configured
+                    ? `Live (${health.services.phonepeGateway.environment})`
+                    : "UPI QR + Sandbox"}
+                </span>
               </div>
             </div>
 
