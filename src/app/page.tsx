@@ -84,6 +84,49 @@ export default function Home() {
         if (json.success && json.user) {
           setCurrentUser(json.user);
           setActiveTab(json.user.role === "OPERATOR" ? "operator" : "applicant");
+
+          const params = new URLSearchParams(window.location.search);
+          const phonepeTxn = params.get("phonepeTxn");
+          const digilockerStatus = params.get("digilockerStatus");
+          const returnAppId = params.get("appId");
+
+          if (phonepeTxn) {
+            try {
+              const stRes = await fetch(
+                `/api/payments/phonepe/status?merchantTransactionId=${encodeURIComponent(
+                  phonepeTxn
+                )}&applicationId=${encodeURIComponent(returnAppId || "")}`
+              );
+              const stJson = await stRes.json();
+              if (stJson.success && stJson.data?.paid) {
+                showToast({
+                  type: "success",
+                  title: "PhonePe Payment Verified",
+                  description: `Transaction ${stJson.data.providerTransactionId || phonepeTxn} confirmed.`,
+                });
+              }
+            } catch {
+              // Status polling fallback
+            }
+          } else if (digilockerStatus === "verified" && returnAppId) {
+            showToast({
+              type: "success",
+              title: "DigiLocker Records Verified",
+              description: `MeriPehchaan OAuth documents linked to ${returnAppId}.`,
+            });
+          } else if (digilockerStatus === "denied") {
+            showToast({
+              type: "error",
+              title: "DigiLocker Consent Declined",
+              description: "No records were retrieved from DigiLocker.",
+            });
+          }
+
+          if (returnAppId) setSelectedAppId(returnAppId);
+          if (phonepeTxn || digilockerStatus) {
+            window.history.replaceState({}, "", "/");
+          }
+
           await loadData();
         } else {
           setLoading(false);
@@ -97,7 +140,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [loadData]);
+  }, [loadData, showToast]);
 
   const handleAuthenticated = async (user: SessionUser) => {
     setCurrentUser(user);

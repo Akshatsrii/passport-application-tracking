@@ -315,12 +315,14 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   className={`px-2 py-0.5 rounded-md text-[10px] font-medium border tabular-nums ${
-                    activeApp.feePayment?.status === "PAID_SIMULATED"
+                    activeApp.feePayment?.status === "PAID_SIMULATED" ||
+                    activeApp.feePayment?.status === "PAID_LIVE_PHONEPE"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-neutral-50 text-neutral-600 border-neutral-200"
                   }`}
                 >
-                  {activeApp.feePayment?.status === "PAID_SIMULATED"
+                  {activeApp.feePayment?.status === "PAID_SIMULATED" ||
+                  activeApp.feePayment?.status === "PAID_LIVE_PHONEPE"
                     ? `Fee Paid ₹${activeApp.feePayment.totalAmountInr}`
                     : "Fee Unpaid"}
                 </span>

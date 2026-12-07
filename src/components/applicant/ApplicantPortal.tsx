@@ -668,8 +668,10 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 <CreditCard className="w-4 h-4 text-neutral-400 shrink-0" />
                 <div className="truncate">
                   <div className="font-medium text-neutral-800">
-                    {currentApp.feePayment?.status === "PAID_SIMULATED"
-                      ? `Paid ₹${currentApp.feePayment.totalAmountInr} (Sim)`
+                    {currentApp.feePayment?.status === "PAID_LIVE_PHONEPE"
+                      ? `Paid ₹${currentApp.feePayment.totalAmountInr} (PhonePe)`
+                      : currentApp.feePayment?.status === "PAID_SIMULATED"
+                      ? `Paid ₹${currentApp.feePayment.totalAmountInr} (Sandbox)`
                       : "Fee Pending"}
                   </div>
                   <div className="text-[10px] text-neutral-500 font-mono truncate">
@@ -682,7 +684,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   </div>
                 </div>
               </div>
-              {currentApp.feePayment?.status === "PAID_SIMULATED" ? (
+              {currentApp.feePayment?.status === "PAID_SIMULATED" ||
+              currentApp.feePayment?.status === "PAID_LIVE_PHONEPE" ? (
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   Paid
                 </span>
@@ -1002,6 +1005,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         onGrantConsent={handleGrantConsent}
         applicantName={currentApp.profile.fullName}
         maskedAadhaar={currentApp.profile.aadhaarNumberMasked}
+        applicationId={currentApp.id}
       />
 
       <ManualDocumentModal

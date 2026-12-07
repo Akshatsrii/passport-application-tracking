@@ -15,6 +15,7 @@ interface DigiLockerModalProps {
   ) => Promise<void>;
   applicantName: string;
   maskedAadhaar: string;
+  applicationId?: string;
 }
 
 export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
@@ -23,9 +24,11 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
   onGrantConsent,
   applicantName,
   maskedAadhaar,
+  applicationId,
 }) => {
   const [step, setStep] = useState<"scopes" | "confirm" | "loading">("scopes");
   const [selectedPersona, setSelectedPersona] = useState<string>("current-applicant");
+  const [digilockerLive, setDigilockerLive] = useState(false);
   const [scopes, setScopes] = useState<DocumentType[]>([
     "AADHAAR",
     "CLASS_X_CERTIFICATE",
@@ -46,6 +49,14 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
       setError(null);
       setSelectedPersona("current-applicant");
       setSimulateError("NONE");
+      fetch("/api/integrations/status")
+        .then((r) => r.json())
+        .then((json) => {
+          if (json.success && json.data?.digilocker) {
+            setDigilockerLive(Boolean(json.data.digilocker.configured));
+          }
+        })
+        .catch(() => {});
     }
   }, [isOpen, applicantName]);
 
@@ -68,6 +79,18 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
     setError(null);
     setStep("loading");
     try {
+      if (digilockerLive && applicationId && simulateError === "NONE") {
+        const authRes = await fetch("/api/digilocker/authorize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ applicationId, scopes }),
+        });
+        const authJson = await authRes.json();
+        if (authJson.success && authJson.data?.authorizeUrl) {
+          window.location.href = authJson.data.authorizeUrl;
+          return;
+        }
+      }
       await onGrantConsent(selectedPersona, scopes, validityMinutes, simulateError);
       setStep("scopes");
       onClose();
@@ -90,7 +113,7 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[13px] tracking-tight">DigiLocker Consent Gateway</span>
                 <span className="bg-white/15 text-white text-[10px] px-1.5 py-0.5 rounded font-mono font-medium">
-                  SANDBOX
+                  {digilockerLive ? "LIVE OAUTH" : "SANDBOX"}
                 </span>
               </div>
               <p className="text-[11px] text-blue-100/90">
