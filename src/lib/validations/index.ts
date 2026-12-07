@@ -122,7 +122,20 @@ export const OperatorReviewSchema = z.object({
 });
 
 export const FeePaymentSchema = z.object({
-  method: z.enum(["UPI_SIMULATED", "NETBANKING_SIMULATED", "CARD_SIMULATED"]),
+  method: z.enum([
+    "PHONEPE_GATEWAY",
+    "UPI_QR_DIRECT",
+    "UPI_SIMULATED",
+    "NETBANKING_SIMULATED",
+    "CARD_SIMULATED",
+  ]),
+  merchantTransactionId: z.string().optional(),
+  providerTransactionId: z.string().optional(),
+});
+
+export const PhonePeInitiateSchema = z.object({
+  applicationId: z.string().min(1),
+  instrumentType: z.enum(["PAY_PAGE", "UPI_QR"]).default("PAY_PAGE"),
 });
 
 export const BookAppointmentSchema = z.object({

@@ -57,7 +57,9 @@ export function evaluateApplicationReadiness(
       d.verificationStatus !== "REJECTED"
   );
   const hasActiveConsent = app.consent?.status === "ACTIVE";
-  const feePaid = app.feePayment?.status === "PAID_SIMULATED";
+  const feePaid =
+    app.feePayment?.status === "PAID_SIMULATED" ||
+    app.feePayment?.status === "PAID_LIVE_PHONEPE";
   const appointmentBooked =
     !!app.appointment && app.appointment.status !== "CANCELLED";
   const geoVerified = Boolean(app.geoVerification?.verified);

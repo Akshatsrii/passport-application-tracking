@@ -130,7 +130,12 @@ export interface OperatorReviewRecord {
   checkedDocumentIds: string[];
 }
 
-export type PaymentMethod = "UPI_SIMULATED" | "NETBANKING_SIMULATED" | "CARD_SIMULATED";
+export type PaymentMethod =
+  | "PHONEPE_GATEWAY"
+  | "UPI_QR_DIRECT"
+  | "UPI_SIMULATED"
+  | "NETBANKING_SIMULATED"
+  | "CARD_SIMULATED";
 
 export interface FeePaymentRecord {
   id: string;
@@ -140,8 +145,12 @@ export interface FeePaymentRecord {
   totalAmountInr: number;
   currency: "INR";
   method: PaymentMethod;
-  status: "PENDING" | "PAID_SIMULATED" | "REFUNDED_SIMULATED";
+  status: "PENDING" | "PAID_LIVE_PHONEPE" | "PAID_SIMULATED" | "REFUNDED_SIMULATED" | "FAILED";
   transactionRef: string;
+  merchantTransactionId?: string;
+  providerTransactionId?: string;
+  upiIntentUri?: string;
+  gatewayMode?: "LIVE_PHONEPE" | "SANDBOX";
   paidAt?: string;
   receiptChecksum: string;
 }
