@@ -977,33 +977,124 @@ class MemoryStore implements IApplicationRepository {
     return app;
   }
 
-  // --- Fee Payment & PSK Appointments (Simulated) ---
-  recordFeePayment(
+  // --- Fee Payment & PSK Appointments ---
+  savePendingPhonePePayment(
     id: string,
-    method: PaymentMethod
-  ): { payment: FeePaymentRecord; application: PassportApplication } {
+    input: {
+      method: PaymentMethod;
+      merchantTransactionId: string;
+      upiIntentUri?: string;
+      gatewayMode: "LIVE_PHONEPE" | "SANDBOX";
+    }
+  ): FeePaymentRecord {
     const app = this.getApplication(id);
     if (!app) {
       throw new NotFoundError(`Application ${id} not found.`);
     }
-
-    if (app.feePayment?.status === "PAID_SIMULATED") {
-      throw new IllegalTransitionError(`Application ${id} fee is already paid (${app.feePayment.transactionRef}).`);
+    if (
+      app.feePayment?.status === "PAID_SIMULATED" ||
+      app.feePayment?.status === "PAID_LIVE_PHONEPE"
+    ) {
+      throw new IllegalTransitionError(
+        `Application ${id} fee is already paid (${app.feePayment.transactionRef}).`
+      );
     }
 
     const breakdown = calculatePassportFee(app.serviceType, app.bookletType);
     const now = new Date().toISOString();
-    const txnRef = `TXN-SIM-${Date.now().toString().slice(-8)}`;
-    const payment: FeePaymentRecord = {
+    const pending: FeePaymentRecord = {
       id: `pay-${id.slice(-5)}-${Date.now().toString().slice(-4)}`,
       applicationId: id,
       baseFeeInr: breakdown.baseFeeInr,
       tatkaalSurchargeInr: breakdown.tatkaalSurchargeInr,
       totalAmountInr: breakdown.totalAmountInr,
       currency: "INR",
+      method: input.method,
+      status: "PENDING",
+      transactionRef: input.merchantTransactionId,
+      merchantTransactionId: input.merchantTransactionId,
+      upiIntentUri: input.upiIntentUri,
+      gatewayMode: input.gatewayMode,
+      receiptChecksum: sha256(`${id}:${breakdown.totalAmountInr}:${input.merchantTransactionId}:PENDING`),
+    };
+
+    app.feePayment = pending;
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName: app.profile.fullName,
+      action: "PHONEPE_PAYMENT_INITIATED",
+      details: {
+        amountInr: pending.totalAmountInr,
+        method: input.method,
+        merchantTransactionId: input.merchantTransactionId,
+        gatewayMode: input.gatewayMode,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return pending;
+  }
+
+  findApplicationByMerchantTransactionId(merchantTransactionId: string): PassportApplication | null {
+    this.syncFromDisk();
+    return (
+      Object.values(this.data.applications).find(
+        (a) => a.feePayment?.merchantTransactionId === merchantTransactionId
+      ) || null
+    );
+  }
+
+  recordFeePayment(
+    id: string,
+    method: PaymentMethod,
+    options?: {
+      status?: "PAID_SIMULATED" | "PAID_LIVE_PHONEPE";
+      merchantTransactionId?: string;
+      providerTransactionId?: string;
+      upiIntentUri?: string;
+      gatewayMode?: "LIVE_PHONEPE" | "SANDBOX";
+    }
+  ): { payment: FeePaymentRecord; application: PassportApplication } {
+    const app = this.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+
+    if (
+      app.feePayment?.status === "PAID_SIMULATED" ||
+      app.feePayment?.status === "PAID_LIVE_PHONEPE"
+    ) {
+      throw new IllegalTransitionError(`Application ${id} fee is already paid (${app.feePayment.transactionRef}).`);
+    }
+
+    const breakdown = calculatePassportFee(app.serviceType, app.bookletType);
+    const now = new Date().toISOString();
+    const isLive = options?.status === "PAID_LIVE_PHONEPE";
+    const txnRef =
+      options?.providerTransactionId ||
+      options?.merchantTransactionId ||
+      `TXN-SIM-${Date.now().toString().slice(-8)}`;
+
+    const payment: FeePaymentRecord = {
+      id: app.feePayment?.id || `pay-${id.slice(-5)}-${Date.now().toString().slice(-4)}`,
+      applicationId: id,
+      baseFeeInr: breakdown.baseFeeInr,
+      tatkaalSurchargeInr: breakdown.tatkaalSurchargeInr,
+      totalAmountInr: breakdown.totalAmountInr,
+      currency: "INR",
       method,
-      status: "PAID_SIMULATED",
+      status: isLive ? "PAID_LIVE_PHONEPE" : "PAID_SIMULATED",
       transactionRef: txnRef,
+      merchantTransactionId: options?.merchantTransactionId || app.feePayment?.merchantTransactionId,
+      providerTransactionId: options?.providerTransactionId,
+      upiIntentUri: options?.upiIntentUri || app.feePayment?.upiIntentUri,
+      gatewayMode: options?.gatewayMode || (isLive ? "LIVE_PHONEPE" : "SANDBOX"),
       paidAt: now,
       receiptChecksum: sha256(`${id}:${breakdown.totalAmountInr}:${txnRef}:${now}`),
     };
@@ -1016,11 +1107,12 @@ class MemoryStore implements IApplicationRepository {
       actorRole: "APPLICANT",
       actorId: app.applicantId,
       actorName: app.profile.fullName,
-      action: "FEE_PAYMENT_COMPLETED_SIMULATED",
+      action: isLive ? "FEE_PAYMENT_COMPLETED_LIVE_PHONEPE" : "FEE_PAYMENT_COMPLETED_SIMULATED",
       details: {
         amountInr: payment.totalAmountInr,
         method,
         transactionRef: txnRef,
+        merchantTransactionId: payment.merchantTransactionId,
         receiptChecksum: payment.receiptChecksum,
       },
       ipAddress: "127.0.0.1",
@@ -1030,8 +1122,10 @@ class MemoryStore implements IApplicationRepository {
       applicationId: id,
       channel: "EMAIL_SIMULATED",
       recipient: app.profile.email,
-      title: `Fee Receipt ₹${payment.totalAmountInr} (Simulated)`,
-      message: `Simulated payment of ₹${payment.totalAmountInr} via ${method.replace("_SIMULATED", "")} succeeded for ${id}. Ref: ${txnRef}.`,
+      title: isLive
+        ? `PhonePe Payment Receipt ₹${payment.totalAmountInr}`
+        : `Fee Receipt ₹${payment.totalAmountInr} (Sandbox)`,
+      message: `Payment of ₹${payment.totalAmountInr} via ${method.replace(/_SIMULATED/g, "")} confirmed for ${id}. Ref: ${txnRef}.`,
     });
 
     this.data.applications[id] = app;

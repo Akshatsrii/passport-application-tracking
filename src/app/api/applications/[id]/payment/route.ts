@@ -34,15 +34,15 @@ export const POST = withApiHandler<{ params: { id: string } }>(
     const body = await request.json();
     const validated = FeePaymentSchema.parse(body);
 
-    const { payment, application } = db.recordFeePayment(
-      params.id,
-      validated.method
-    );
+    const { payment, application } = db.recordFeePayment(params.id, validated.method, {
+      merchantTransactionId: validated.merchantTransactionId,
+      providerTransactionId: validated.providerTransactionId,
+    });
 
     return NextResponse.json(
       {
         success: true,
-        message: `Simulated fee payment of ₹${payment.totalAmountInr} recorded.`,
+        message: `Fee payment of ₹${payment.totalAmountInr} recorded (${payment.transactionRef}).`,
         data: { payment, application },
       },
       { status: 201 }
