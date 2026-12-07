@@ -5,6 +5,7 @@ import {
   PassportApplication,
   DocumentType,
   ApplicationDocument,
+  SessionUser,
 } from "@/types";
 import { TrackingTimeline } from "./TrackingTimeline";
 import { DigiLockerModal } from "./DigiLockerModal";
@@ -12,6 +13,7 @@ import { CertificateModal } from "./CertificateModal";
 import { ApplicationSlipModal } from "./ApplicationSlipModal";
 import { ManualDocumentModal } from "./ManualDocumentModal";
 import { PaymentAppointmentModal } from "./PaymentAppointmentModal";
+import { LocationVerifyModal } from "./LocationVerifyModal";
 import { AiVerificationPanel } from "../ai/AiVerificationPanel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
@@ -34,6 +36,8 @@ import {
   X,
   CreditCard,
   Calendar,
+  MapPin,
+  ExternalLink,
 } from "lucide-react";
 
 interface ApplicantPortalProps {
@@ -42,6 +46,7 @@ interface ApplicantPortalProps {
   onSelectApplication: (id: string) => void;
   onOpenNewApp: () => void;
   onRefresh: () => void;
+  currentUser?: SessionUser | null;
 }
 
 export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
@@ -50,10 +55,12 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   onSelectApplication,
   onOpenNewApp,
   onRefresh,
+  currentUser,
 }) => {
   const { showToast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isManualDocOpen, setIsManualDocOpen] = useState(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isRevokeConfirmOpen, setIsRevokeConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
@@ -89,15 +96,24 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
   if (!currentApp) {
     return (
-      <div className="p-12 text-center bg-white rounded-lg border border-neutral-200 space-y-3">
-        <p className="text-xs text-neutral-500">No applications loaded yet.</p>
-        <button
-          onClick={onOpenNewApp}
-          className="px-4 py-2 rounded-md bg-[#132B47] text-white text-xs font-medium inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Start New Application
-        </button>
+      <div className="p-10 text-center bg-white rounded-lg border border-neutral-200 max-w-xl mx-auto my-6 space-y-3">
+        <h2 className="text-sm font-semibold text-neutral-900">
+          {currentUser ? `Welcome, ${currentUser.fullName}` : "Your Citizen Workspace"}
+        </h2>
+        <p className="text-xs text-neutral-500 leading-relaxed max-w-md mx-auto">
+          You have not created a passport application yet. Start a new application to pin and verify
+          your residential location &amp; local Police Station on the map, authorize DigiLocker KYC,
+          and book your PSK slot.
+        </p>
+        <div className="pt-1">
+          <button
+            onClick={onOpenNewApp}
+            className="px-4 py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Start New Application
+          </button>
+        </div>
       </div>
     );
   }
@@ -307,6 +323,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
   const hasAadhaar = currentApp.documents.some((d) => d.documentType === "AADHAAR");
   const hasClassX = currentApp.documents.some((d) => d.documentType === "CLASS_X_CERTIFICATE");
+  const isGeoVerified = Boolean(currentApp.geoVerification?.verified);
   const isEditable =
     currentApp.status === "DRAFT" ||
     currentApp.status === "DOCUMENTS_PENDING" ||
@@ -314,7 +331,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
 
   const canSubmit =
     (currentApp.status === "DOCUMENTS_FETCHED" || currentApp.status === "ADDITIONAL_INFO_REQUESTED") &&
-    hasAadhaar;
+    hasAadhaar &&
+    isGeoVerified;
 
   const isPostSubmission = [
     "SUBMITTED",
@@ -491,13 +509,17 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-neutral-500 mb-1">Police Station</label>
-                    <input
-                      type="text"
-                      value={editPoliceStation}
-                      onChange={(e) => setEditPoliceStation(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md"
-                    />
+                    <label className="block text-[11px] text-neutral-500 mb-1">
+                      Police Station (Map Verified)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setIsLocationModalOpen(true)}
+                      className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-md bg-neutral-50 hover:bg-neutral-100 text-left text-xs text-neutral-800 flex items-center justify-between gap-1"
+                    >
+                      <span className="truncate">{editPoliceStation || "Mark on Map"}</span>
+                      <MapPin className="w-3 h-3 text-[#132B47] shrink-0" />
+                    </button>
                   </div>
                 </div>
                 <button
@@ -534,14 +556,52 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                   <dd className="text-neutral-600 tabular-nums">{currentApp.profile.phone}</dd>
                 </div>
                 <div>
-                  <dt className="text-neutral-500 text-[11px]">Address &amp; Jurisdiction</dt>
+                  <dt className="text-neutral-500 text-[11px] flex items-center justify-between">
+                    <span>Address &amp; Police Jurisdiction</span>
+                    {currentApp.geoVerification?.verified ? (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                        Map Verified
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                        Needs Map Pin
+                      </span>
+                    )}
+                  </dt>
                   <dd className="text-neutral-800 mt-0.5 leading-snug">
                     {currentApp.profile.permanentAddress.street}, {currentApp.profile.permanentAddress.city},{" "}
                     {currentApp.profile.permanentAddress.state} - {currentApp.profile.permanentAddress.pincode}
                   </dd>
-                  <dd className="text-neutral-500 text-[11px] mt-0.5">
-                    {currentApp.profile.permanentAddress.policeStation}
+                  <dd className="text-neutral-600 text-[11px] mt-0.5 font-medium">
+                    PS: {currentApp.profile.permanentAddress.policeStation}
                   </dd>
+                  {currentApp.geoVerification?.verified ? (
+                    <dd className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-neutral-500 bg-neutral-50 px-2 py-1 rounded border border-neutral-200">
+                      <span>
+                        {currentApp.geoVerification.distanceKm} km &middot;{" "}
+                        {currentApp.geoVerification.applicantLat.toFixed(4)},{currentApp.geoVerification.applicantLng.toFixed(4)}
+                      </span>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&origin=${currentApp.geoVerification.applicantLat},${currentApp.geoVerification.applicantLng}&destination=${currentApp.geoVerification.policeStationLat},${currentApp.geoVerification.policeStationLng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#0B47A8] hover:underline inline-flex items-center gap-0.5 font-sans font-medium"
+                      >
+                        Google Maps <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    </dd>
+                  ) : (
+                    !isPostSubmission && (
+                      <button
+                        type="button"
+                        onClick={() => setIsLocationModalOpen(true)}
+                        className="mt-2 w-full py-1.5 px-2.5 rounded-md border border-[#132B47] text-[#132B47] hover:bg-neutral-50 text-[11px] font-medium inline-flex items-center justify-center gap-1.5"
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        Verify Location &amp; Police Station on Map
+                      </button>
+                    )
+                  )}
                 </div>
               </dl>
             )}
@@ -890,6 +950,20 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                       ARN Receipt Slip
                     </button>
                   </div>
+                ) : !isGeoVerified ? (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-amber-800 font-medium">
+                      Map verification of your home &amp; police station is required before submission.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsLocationModalOpen(true)}
+                      className="text-[11px] font-medium text-[#132B47] underline inline-flex items-center gap-1"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      Verify on Map
+                    </button>
+                  </div>
                 ) : (
                   <span>Verify mandatory Aadhaar &amp; Class X records before submission.</span>
                 )}
@@ -954,6 +1028,13 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         application={currentApp}
         onClose={() => setPayAptModalMode(null)}
         onCompleted={onRefresh}
+      />
+
+      <LocationVerifyModal
+        isOpen={isLocationModalOpen}
+        application={currentApp}
+        onClose={() => setIsLocationModalOpen(false)}
+        onVerifiedSaved={onRefresh}
       />
 
       <ConfirmDialog

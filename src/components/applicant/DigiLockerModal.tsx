@@ -44,13 +44,8 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
     if (isOpen) {
       setStep("scopes");
       setError(null);
-      if (applicantName.toLowerCase().includes("priya")) {
-        setSelectedPersona("priya-patel");
-      } else if (applicantName.toLowerCase().includes("rahul")) {
-        setSelectedPersona("rahul-sharma");
-      } else {
-        setSelectedPersona("current-applicant");
-      }
+      setSelectedPersona("current-applicant");
+      setSimulateError("NONE");
     }
   }, [isOpen, applicantName]);
 
@@ -145,62 +140,20 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 </div>
               </div>
 
-              {/* Dynamic Citizen Locker Selector */}
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500 mb-2">
-                  Sandbox Citizen Locker Profile
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPersona("current-applicant")}
-                    className={`p-2.5 rounded-md border text-left text-xs transition-colors ${
-                      selectedPersona === "current-applicant"
-                        ? "border-[#0B47A8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0B47A8]"
-                        : "border-neutral-200 hover:bg-neutral-50 text-neutral-700"
-                    }`}
-                  >
-                    <div className="font-semibold truncate">{applicantName} (Exact)</div>
-                    <div className="text-[11px] text-neutral-500">Matches your profile</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPersona("current-applicant-variation")}
-                    className={`p-2.5 rounded-md border text-left text-xs transition-colors ${
-                      selectedPersona === "current-applicant-variation"
-                        ? "border-[#0B47A8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0B47A8]"
-                        : "border-neutral-200 hover:bg-neutral-50 text-neutral-700"
-                    }`}
-                  >
-                    <div className="font-semibold truncate">{applicantName.split(" ")[0]} (Name Var.)</div>
-                    <div className="text-[11px] text-neutral-500">Tests mismatch check</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPersona("rahul-sharma")}
-                    className={`p-2 rounded-md border text-left text-[11px] transition-colors ${
-                      selectedPersona === "rahul-sharma"
-                        ? "border-[#0B47A8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0B47A8]"
-                        : "border-neutral-200 hover:bg-neutral-50 text-neutral-600"
-                    }`}
-                  >
-                    <span className="font-semibold">Preset: Rahul Sharma</span> (Clean)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPersona("priya-patel")}
-                    className={`p-2 rounded-md border text-left text-[11px] transition-colors ${
-                      selectedPersona === "priya-patel"
-                        ? "border-[#0B47A8] bg-blue-50/40 text-blue-950 ring-1 ring-[#0B47A8]"
-                        : "border-neutral-200 hover:bg-neutral-50 text-neutral-600"
-                    }`}
-                  >
-                    <span className="font-semibold">Preset: Priya Patel</span> (Mismatch)
-                  </button>
+              {/* Citizen Locker Identity */}
+              <div className="border border-neutral-200 rounded-lg p-3 bg-white text-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                    Connected Citizen Locker
+                  </div>
+                  <div className="font-semibold text-neutral-900 mt-0.5">{applicantName}</div>
+                  <div className="text-[11px] text-neutral-500">
+                    Pulls UIDAI e-Aadhaar, Education Board, and Income Tax issuer records matching your account
+                  </div>
                 </div>
+                <span className="text-[10px] font-mono px-2 py-1 rounded bg-blue-50 text-[#0B47A8] border border-blue-200 shrink-0">
+                  OAuth 2.0 Ready
+                </span>
               </div>
 
               {/* Scopes */}
@@ -284,8 +237,21 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                   {showChaosControls ? "Hide Adapter Error Simulation" : "Simulate Adapter Error / Timeout"}
                 </button>
                 {showChaosControls && (
-                  <div className="mt-2 p-3 rounded-md bg-neutral-50 border border-neutral-200 text-[11px] space-y-2">
-                    <div className="font-medium text-neutral-700">Adapter Fault Injection (for testing):</div>
+                  <div className="mt-2 p-3 rounded-md bg-neutral-50 border border-neutral-200 text-[11px] space-y-2.5">
+                    <div className="font-medium text-neutral-700">Sandbox Edge-Case Testing:</div>
+                    <label className="flex items-center gap-2 text-neutral-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedPersona === "current-applicant-variation"}
+                        onChange={(e) =>
+                          setSelectedPersona(
+                            e.target.checked ? "current-applicant-variation" : "current-applicant"
+                          )
+                        }
+                        className="rounded border-neutral-300 text-[#0B47A8]"
+                      />
+                      <span>Simulate customary middle-name variation in Class X record</span>
+                    </label>
                     <div className="flex flex-wrap gap-1.5">
                       {[
                         { id: "NONE", label: "Normal Success" },

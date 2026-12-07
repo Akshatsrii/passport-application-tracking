@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Bell, RotateCcw, Plus } from "lucide-react";
+import { Bell, RotateCcw, Plus, LogOut } from "lucide-react";
+import { SessionUser } from "@/types";
 
 interface NavbarProps {
   activeTab: "applicant" | "operator" | "audit" | "docs";
@@ -12,6 +13,8 @@ interface NavbarProps {
   onOpenNewApp: () => void;
   onResetDemo: () => void;
   isResetting: boolean;
+  currentUser: SessionUser;
+  onSignOut: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -23,13 +26,22 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenNewApp,
   onResetDemo,
   isResetting,
+  currentUser,
+  onSignOut,
 }) => {
-  const navItems: { id: "applicant" | "operator" | "audit" | "docs"; label: string; count?: number }[] = [
-    { id: "applicant", label: "Applicant Workspace" },
-    { id: "operator", label: "Operator Desk", count: reviewQueueCount },
-    { id: "audit", label: "Audit Ledger" },
-    { id: "docs", label: "Architecture & Health" },
-  ];
+  const isOperator = currentUser.role === "OPERATOR";
+
+  const navItems: { id: "applicant" | "operator" | "audit" | "docs"; label: string; count?: number }[] = isOperator
+    ? [
+        { id: "operator", label: "Operator Desk", count: reviewQueueCount },
+        { id: "audit", label: "Audit Ledger" },
+        { id: "docs", label: "Architecture & Health" },
+      ]
+    : [
+        { id: "applicant", label: "My Applications" },
+        { id: "audit", label: "Audit Trail" },
+        { id: "docs", label: "System & Health" },
+      ];
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-neutral-200">
@@ -39,11 +51,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-2 truncate">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
             <span className="truncate">
-              <span className="text-white font-medium">Sandbox Environment</span> — Passport application workflow prototype. Not affiliated with Government of India production servers.
+              <span className="text-white font-medium">
+                {isOperator ? "RPO Officer Desk" : "Citizen Portal"}
+              </span>{" "}
+              — Geo-verified police jurisdiction &amp; DigiLocker KYC workflow.
             </span>
           </div>
           <span className="text-[10px] font-mono text-neutral-400 hidden sm:inline shrink-0">
-            Mock DigiLocker Adapter
+            Signed in: {currentUser.fullName} ({isOperator ? "OFFICER" : "CITIZEN"})
           </span>
         </div>
       </div>
@@ -60,9 +75,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="flex items-baseline gap-2">
                 <span className="font-semibold text-neutral-900 text-sm tracking-tight">
                   PassportAssist
-                </span>
-                <span className="text-[11px] text-neutral-400 font-normal hidden sm:inline">
-                  / DigiLocker KYC
                 </span>
               </div>
             </div>
@@ -94,24 +106,28 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Utility Actions */}
           <div className="flex items-center gap-2">
-            <button
-              onClick={onOpenNewApp}
-              className="px-3 py-1.5 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium transition-colors inline-flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">New Application</span>
-              <span className="sm:hidden">New</span>
-            </button>
+            {!isOperator && (
+              <button
+                onClick={onOpenNewApp}
+                className="px-3 py-1.5 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium transition-colors inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">New Application</span>
+                <span className="sm:hidden">New</span>
+              </button>
+            )}
 
-            <button
-              onClick={onResetDemo}
-              disabled={isResetting}
-              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
-              title="Reset workspace to seed state"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? "animate-spin text-blue-600" : ""}`} />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
+            {isOperator && (
+              <button
+                onClick={onResetDemo}
+                disabled={isResetting}
+                className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                title="Reset queue state"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? "animate-spin text-blue-600" : ""}`} />
+                <span className="hidden sm:inline">Reset</span>
+              </button>
+            )}
 
             <button
               onClick={onOpenNotifications}
@@ -124,6 +140,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {unreadCount}
                 </span>
               )}
+            </button>
+
+            <button
+              onClick={onSignOut}
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-rose-700 hover:bg-rose-50/60 transition-colors flex items-center gap-1.5"
+              title="Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>

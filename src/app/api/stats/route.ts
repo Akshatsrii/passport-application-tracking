@@ -1,14 +1,26 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
+import { getSessionFromRequest } from "@/lib/auth/session";
 import { withApiHandler } from "@/lib/api/handler";
 
 export const GET = withApiHandler(
   { routeName: "GET /api/stats" },
-  async () => {
-    const apps = db.getApplications();
-    const logs = db.getAuditLogs();
-    const integrity = db.verifyAuditChain(logs);
-    const notifications = db.getNotifications();
+  async (request) => {
+    const session = getSessionFromRequest(request);
+    let apps = db.getApplications();
+    const allLogs = db.getAuditLogs();
+    const integrity = db.verifyAuditChain(allLogs);
+    let notifications = db.getNotifications();
+    let scopedLogs = allLogs;
+
+    if (session && session.role === "APPLICANT") {
+      apps = apps.filter((a) => a.applicantId === session.id);
+      const ownAppIds = new Set(apps.map((a) => a.id));
+      notifications = notifications.filter((n) => ownAppIds.has(n.applicationId));
+      scopedLogs = allLogs.filter(
+        (l) => (l.applicationId && ownAppIds.has(l.applicationId)) || l.actorId === session.id
+      );
+    }
 
     const stats = {
       totalApplications: apps.length,
@@ -39,7 +51,7 @@ export const GET = withApiHandler(
           a.flags.requiresManualVerification
       ).length,
       activeConsents: apps.filter((a) => a.consent?.status === "ACTIVE").length,
-      auditLogsCount: logs.length,
+      auditLogsCount: scopedLogs.length,
       auditChainIntact: integrity.isChainIntact,
       unreadNotifications: notifications.filter((n) => !n.read).length,
     };

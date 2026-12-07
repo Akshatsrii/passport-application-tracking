@@ -14,21 +14,41 @@ import {
   PaymentMethod,
   PskAppointment,
   AiVerificationReport,
+  UserAccount,
+  SessionUser,
+  GeoVerificationRecord,
 } from "@/types";
 import { computeAuditChecksum, sha256 } from "@/lib/utils/crypto";
+import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import { canTransition } from "@/lib/state-machine/transitions";
 import { calculatePassportFee } from "@/lib/domain/fee-calculator";
 import { IApplicationRepository, OperatorReviewInput } from "./repository";
 import {
+  ConflictError,
   IllegalTransitionError,
   NotFoundError,
   UnauthorizedRoleError,
 } from "@/lib/api/errors";
 
 interface DatabaseSchema {
+  users: Record<string, UserAccount>;
   applications: Record<string, PassportApplication>;
   auditLogs: AuditLog[];
   notifications: NotificationItem[];
+}
+
+function buildDefaultUsers(): Record<string, UserAccount> {
+  return {
+    op_402: {
+      id: "op_402",
+      fullName: "Vikram Joshi",
+      email: "vikram.joshi@passport.gov.in",
+      phone: "+91 11 2338 4020",
+      role: "OPERATOR",
+      passwordHash: hashPassword("Officer@2026"),
+      createdAt: "2026-11-01T08:00:00Z",
+    },
+  };
 }
 
 const IS_VERCEL = !!process.env.VERCEL;
@@ -118,6 +138,7 @@ function buildSeedAuditLogs(): AuditLog[] {
 }
 
 const INITIAL_DATA: DatabaseSchema = {
+  users: buildDefaultUsers(),
   applications: {
     "APP-2026-88192": {
       id: "APP-2026-88192",
@@ -328,6 +349,7 @@ class MemoryStore implements IApplicationRepository {
         if (stat.mtimeMs > this.lastMtimeMs) {
           const raw = fs.readFileSync(STORE_FILE, "utf-8");
           const parsed: DatabaseSchema = JSON.parse(raw);
+          if (!parsed.users) parsed.users = buildDefaultUsers();
           this.data = parsed;
           this.lastMtimeMs = stat.mtimeMs;
         }
@@ -343,6 +365,7 @@ class MemoryStore implements IApplicationRepository {
       if (fs.existsSync(STORE_FILE)) {
         const raw = fs.readFileSync(STORE_FILE, "utf-8");
         const parsed: DatabaseSchema = JSON.parse(raw);
+        if (!parsed.users) parsed.users = buildDefaultUsers();
         if (this.verifyAuditChain(parsed.auditLogs).isChainIntact) {
           this.lastMtimeMs = fs.statSync(STORE_FILE).mtimeMs;
           return parsed;
@@ -352,6 +375,7 @@ class MemoryStore implements IApplicationRepository {
       if (fs.existsSync(BUNDLED_SEED_FILE)) {
         const raw = fs.readFileSync(BUNDLED_SEED_FILE, "utf-8");
         const parsed: DatabaseSchema = JSON.parse(raw);
+        if (!parsed.users) parsed.users = buildDefaultUsers();
         if (this.verifyAuditChain(parsed.auditLogs).isChainIntact) {
           this.saveData(parsed);
           return parsed;
@@ -377,6 +401,146 @@ class MemoryStore implements IApplicationRepository {
 
   private persist() {
     this.saveData(this.data);
+  }
+
+  // --- User Accounts & Auth ---
+  registerUser(input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+  }): SessionUser {
+    this.syncFromDisk();
+    if (!this.data.users) this.data.users = buildDefaultUsers();
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const existing = Object.values(this.data.users).find(
+      (u) => u.email.toLowerCase() === normalizedEmail
+    );
+    if (existing) {
+      throw new ConflictError("An account with this email already exists. Please sign in.");
+    }
+
+    const id = `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const account: UserAccount = {
+      id,
+      fullName: input.fullName.trim(),
+      email: normalizedEmail,
+      phone: input.phone.trim(),
+      role: "APPLICANT",
+      passwordHash: hashPassword(input.password),
+      createdAt: new Date().toISOString(),
+    };
+    this.data.users[id] = account;
+    this.appendAuditLog({
+      actorRole: "APPLICANT",
+      actorId: account.id,
+      actorName: account.fullName,
+      action: "CITIZEN_REGISTERED",
+      details: { email: account.email },
+      ipAddress: "127.0.0.1",
+    });
+    this.persist();
+    return {
+      id: account.id,
+      fullName: account.fullName,
+      email: account.email,
+      phone: account.phone,
+      role: account.role,
+    };
+  }
+
+  authenticateUser(email: string, password: string): SessionUser | null {
+    this.syncFromDisk();
+    if (!this.data.users) this.data.users = buildDefaultUsers();
+    const normalizedEmail = email.trim().toLowerCase();
+    const account = Object.values(this.data.users).find(
+      (u) => u.email.toLowerCase() === normalizedEmail
+    );
+    if (!account) return null;
+    if (!verifyPassword(password, account.passwordHash)) return null;
+    return {
+      id: account.id,
+      fullName: account.fullName,
+      email: account.email,
+      phone: account.phone,
+      role: account.role,
+    };
+  }
+
+  getUserById(id: string): SessionUser | null {
+    this.syncFromDisk();
+    if (!this.data.users) return null;
+    const account = this.data.users[id];
+    if (!account) return null;
+    return {
+      id: account.id,
+      fullName: account.fullName,
+      email: account.email,
+      phone: account.phone,
+      role: account.role,
+    };
+  }
+
+  verifyApplicationLocation(
+    id: string,
+    input: Omit<GeoVerificationRecord, "verified" | "verifiedAt" | "verificationChecksum"> & { street?: string },
+    actorName: string
+  ): PassportApplication {
+    const app = this.getApplication(id);
+    if (!app) throw new NotFoundError(`Application ${id} not found.`);
+
+    const now = new Date().toISOString();
+    const verificationChecksum = sha256(
+      `${id}:${input.applicantLat.toFixed(5)}:${input.applicantLng.toFixed(5)}:${input.policeStationName}:${input.policeStationLat.toFixed(5)}:${input.policeStationLng.toFixed(5)}`
+    );
+
+    const geoVerification: GeoVerificationRecord = {
+      verified: true,
+      applicantLat: input.applicantLat,
+      applicantLng: input.applicantLng,
+      formattedAddress: input.formattedAddress,
+      city: input.city,
+      state: input.state,
+      pincode: input.pincode,
+      policeStationName: input.policeStationName,
+      policeStationAddress: input.policeStationAddress,
+      policeStationLat: input.policeStationLat,
+      policeStationLng: input.policeStationLng,
+      distanceKm: input.distanceKm,
+      source: input.source,
+      verifiedAt: now,
+      verificationChecksum,
+    };
+
+    app.geoVerification = geoVerification;
+    app.profile.permanentAddress = {
+      street: input.street || input.formattedAddress.split(",")[0] || app.profile.permanentAddress.street,
+      city: input.city,
+      state: input.state,
+      pincode: input.pincode,
+      policeStation: input.policeStationName,
+    };
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName: actorName || app.profile.fullName,
+      action: "LOCATION_GEO_VERIFIED",
+      details: {
+        applicantCoords: [input.applicantLat, input.applicantLng],
+        policeStation: input.policeStationName,
+        policeCoords: [input.policeStationLat, input.policeStationLng],
+        distanceKm: input.distanceKm,
+        checksum: verificationChecksum.slice(0, 16),
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return app;
   }
 
   // --- Applications ---

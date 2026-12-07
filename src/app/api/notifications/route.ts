@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/store";
+import { getSessionFromRequest } from "@/lib/auth/session";
 import { withApiHandler } from "@/lib/api/handler";
 import { ValidationError } from "@/lib/api/errors";
 
@@ -8,8 +9,19 @@ export const GET = withApiHandler(
   async (request) => {
     const { searchParams } = new URL(request.url);
     const applicationId = searchParams.get("applicationId") || undefined;
+    const session = getSessionFromRequest(request);
 
-    const notifs = db.getNotifications(applicationId);
+    let notifs = db.getNotifications(applicationId);
+    if (session && session.role === "APPLICANT") {
+      const ownAppIds = new Set(
+        db
+          .getApplications()
+          .filter((a) => a.applicantId === session.id)
+          .map((a) => a.id)
+      );
+      notifs = notifs.filter((n) => ownAppIds.has(n.applicationId));
+    }
+
     return NextResponse.json({ success: true, count: notifs.length, data: notifs });
   }
 );

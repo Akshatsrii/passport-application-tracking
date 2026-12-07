@@ -26,6 +26,34 @@ export const ApplicantProfileSchema = z.object({
   }),
 });
 
+export const GeoVerificationSchema = z.object({
+  applicantLat: z.number().min(-90).max(90),
+  applicantLng: z.number().min(-180).max(180),
+  formattedAddress: z.string().min(3),
+  street: z.string().min(2).optional(),
+  city: z.string().min(2),
+  state: z.string().min(2),
+  pincode: z.string().regex(/^\d{6}$/, "Pincode must be 6 digits"),
+  policeStationName: z.string().min(2, "Police station must be selected on the map"),
+  policeStationAddress: z.string().min(2).optional().default(""),
+  policeStationLat: z.number().min(-90).max(90),
+  policeStationLng: z.number().min(-180).max(180),
+  distanceKm: z.number().min(0),
+  source: z.enum(["GPS", "MAP_PIN", "ADDRESS_SEARCH"]).default("MAP_PIN"),
+});
+
+export const RegisterUserSchema = z.object({
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  email: z.string().email("Valid email address is required"),
+  phone: z.string().min(10, "Mobile number must have at least 10 digits"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+export const LoginUserSchema = z.object({
+  email: z.string().email("Valid email address is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
 export const UpdateProfileSchema = z.object({
   serviceType: z.enum(["FRESH_NORMAL", "FRESH_TATKAAL", "REISSUE_NORMAL", "REISSUE_TATKAAL"]).optional(),
   bookletType: z.enum(["36_PAGES", "60_PAGES"]).optional(),
@@ -39,6 +67,7 @@ export const CreateApplicationSchema = z.object({
   bookletType: z.enum(["36_PAGES", "60_PAGES"]),
   rpoLocation: z.string().min(2, "RPO location is required"),
   profile: ApplicantProfileSchema,
+  geoVerification: GeoVerificationSchema.optional(),
   submitToDocumentsPending: z.boolean().optional().default(true),
 });
 

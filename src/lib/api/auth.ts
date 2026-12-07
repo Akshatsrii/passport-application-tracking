@@ -1,5 +1,6 @@
 import { ActorRole } from "@/types";
 import { UnauthorizedRoleError } from "./errors";
+import { getSessionFromRequest } from "@/lib/auth/session";
 
 export interface ActorContext {
   role: ActorRole;
@@ -11,19 +12,30 @@ export interface ActorContext {
 const VALID_ROLES: ActorRole[] = ["APPLICANT", "OPERATOR", "SYSTEM", "DIGILOCKER_MOCK"];
 
 /**
- * Extracts actor session context from request headers (simulated RBAC boundary).
- * Falls back cleanly for local UI requests while enforcing explicit header spoofing protection.
+ * Extracts actor session context from verified HTTP-only session cookie first,
+ * falling back to explicit headers for programmatic tests / system calls.
  */
 export function extractActorContext(
   request: Request,
   fallbackRole: ActorRole = "APPLICANT"
 ): ActorContext {
+  const session = getSessionFromRequest(request);
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+
+  if (session) {
+    return {
+      role: session.role,
+      actorId: session.id,
+      actorName: session.fullName,
+      clientIp,
+    };
+  }
+
   const headerRole = request.headers.get("x-actor-role")?.toUpperCase() as ActorRole | undefined;
   const role = headerRole && VALID_ROLES.includes(headerRole) ? headerRole : fallbackRole;
   const actorId = request.headers.get("x-actor-id") || (role === "OPERATOR" ? "op_402" : "usr_session");
   const actorName = request.headers.get("x-actor-name") || (role === "OPERATOR" ? "Vikram Joshi" : "Citizen Session");
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
 
   return { role, actorId, actorName, clientIp };
 }

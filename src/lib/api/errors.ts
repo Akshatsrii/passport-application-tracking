@@ -50,6 +50,12 @@ export class IllegalTransitionError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(message, 409, "CONFLICT");
+  }
+}
+
 export class RateLimitError extends AppError {
   public readonly retryAfterSeconds: number;
 

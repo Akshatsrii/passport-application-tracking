@@ -60,6 +60,7 @@ export function evaluateApplicationReadiness(
   const feePaid = app.feePayment?.status === "PAID_SIMULATED";
   const appointmentBooked =
     !!app.appointment && app.appointment.status !== "CANCELLED";
+  const geoVerified = Boolean(app.geoVerification?.verified);
 
   const missingItems: string[] = [];
   if (!hasActiveConsent && app.documents.length === 0) {
@@ -94,6 +95,8 @@ export function evaluateApplicationReadiness(
     recommendedAction = "Complete simulated application fee payment";
   } else if (!appointmentBooked) {
     recommendedAction = "Reserve a PSK biometric appointment slot";
+  } else if (app.status === "DOCUMENTS_FETCHED" && !geoVerified) {
+    recommendedAction = "Verify your home location & local police station on Map before submitting";
   } else if (app.status === "DOCUMENTS_FETCHED") {
     recommendedAction = "Submit application bundle for operator audit";
   } else if (app.status === "ADDITIONAL_INFO_REQUESTED") {
@@ -109,6 +112,7 @@ export function evaluateApplicationReadiness(
       ? "Qualified via verified Class X Matriculation Certificate"
       : "Pending Class X Matriculation / Higher Qualification proof",
     mandatoryDocsComplete: hasAadhaar && hasClassX,
+    geoVerified,
     feePaid,
     appointmentBooked,
     missingItems,

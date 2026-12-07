@@ -173,11 +173,50 @@ export interface PoliceVerificationCase {
   updatedAt: string;
 }
 
+export type UserRole = "APPLICANT" | "OPERATOR";
+
+export interface UserAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface SessionUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+}
+
+export interface GeoVerificationRecord {
+  verified: boolean;
+  applicantLat: number;
+  applicantLng: number;
+  formattedAddress: string;
+  city: string;
+  state: string;
+  pincode: string;
+  policeStationName: string;
+  policeStationAddress: string;
+  policeStationLat: number;
+  policeStationLng: number;
+  distanceKm: number;
+  source: "GPS" | "MAP_PIN" | "ADDRESS_SEARCH";
+  verifiedAt: string;
+  verificationChecksum: string;
+}
+
 export interface ReadinessAssessment {
   readinessScore: number; // 0-100
   ecnrEligible: boolean;
   ecnrBasis: string;
   mandatoryDocsComplete: boolean;
+  geoVerified?: boolean;
   feePaid: boolean;
   appointmentBooked: boolean;
   missingItems: string[];
@@ -223,6 +262,7 @@ export interface PassportApplication {
   feePayment?: FeePaymentRecord;
   appointment?: PskAppointment;
   policeVerification?: PoliceVerificationCase;
+  geoVerification?: GeoVerificationRecord;
   aiVerification?: AiVerificationReport;
   trackingNumber?: string; // Simulated India Post SpeedPost tracking
   estimatedCompletionDate?: string;

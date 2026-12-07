@@ -250,13 +250,16 @@ export function runAiVerificationAgent(
     !!docAddr && docAddr.includes(app.profile.permanentAddress.pincode);
 
   if (aadhaarDoc && cityMatch && pinMatch) {
+    const geoSuffix = app.geoVerification?.verified
+      ? ` Geo-verified on map (${app.geoVerification.distanceKm} km from ${app.geoVerification.policeStationName}).`
+      : "";
     checks.push({
       id: "chk-address",
       category: "ADDRESS",
       label: "Address & Police Jurisdiction Match",
       status: "PASS",
       confidence: 97,
-      detail: `City (${app.profile.permanentAddress.city}), Pincode (${app.profile.permanentAddress.pincode}), and Police Station (${app.profile.permanentAddress.policeStation}) match UIDAI PoA.`,
+      detail: `City (${app.profile.permanentAddress.city}), Pincode (${app.profile.permanentAddress.pincode}), and Police Station (${app.profile.permanentAddress.policeStation}) match UIDAI PoA.${geoSuffix}`,
     });
   } else if (aadhaarDoc && (cityMatch || pinMatch)) {
     checks.push({

@@ -1,27 +1,33 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Plus, ShieldCheck } from "lucide-react";
-import { PassportApplication, PassportServiceType } from "@/types";
+import { PassportApplication, PassportServiceType, SessionUser } from "@/types";
 import { useToast } from "@/components/ui/Toast";
+import {
+  LocationPoliceMapPicker,
+  VerifiedGeoPayload,
+} from "@/components/map/LocationPoliceMapPicker";
 
 interface NewApplicationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (app: PassportApplication) => void;
+  currentUser?: SessionUser | null;
 }
 
 export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
   isOpen,
   onClose,
   onCreated,
+  currentUser,
 }) => {
   const { showToast } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
   const [serviceType, setServiceType] = useState<PassportServiceType>("FRESH_NORMAL");
   const [bookletType, setBookletType] = useState<"36_PAGES" | "60_PAGES">("36_PAGES");
-  const [rpoLocation, setRpoLocation] = useState("RPO Bengaluru (Koramangala)");
+  const [rpoLocation, setRpoLocation] = useState("RPO Delhi (R.K. Puram)");
 
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -33,44 +39,36 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
   const [phone, setPhone] = useState("");
   const [aadhaarLast4, setAadhaarLast4] = useState("");
 
-  const [street, setStreet] = useState("");
-  const [city, setCity] = useState("");
-  const [state, setState] = useState("");
-  const [pincode, setPincode] = useState("");
-  const [policeStation, setPoliceStation] = useState("");
+  const [verifiedGeo, setVerifiedGeo] = useState<VerifiedGeoPayload | null>(null);
 
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyRelation, setEmergencyRelation] = useState("Father");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [startInDraft, setStartInDraft] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen && currentUser) {
+      if (!fullName) setFullName(currentUser.fullName);
+      if (!email) setEmail(currentUser.email);
+      if (!phone) setPhone(currentUser.phone);
+    }
+  }, [isOpen, currentUser]);
 
-  const fillSampleData = () => {
-    setServiceType("FRESH_NORMAL");
-    setBookletType("36_PAGES");
-    setRpoLocation("RPO Delhi (R.K. Puram)");
-    setFullName("Rahul Sharma");
-    setDateOfBirth("1995-08-15");
-    setGender("MALE");
-    setPlaceOfBirth("New Delhi");
-    setMaritalStatus("SINGLE");
-    setEmploymentType("PRIVATE");
-    setEmail("rahul.new@example.com");
-    setPhone("+91 98765 00112");
-    setAadhaarLast4("8921");
-    setStreet("42 Kasturba Gandhi Marg");
-    setCity("New Delhi");
-    setState("Delhi");
-    setPincode("110001");
-    setPoliceStation("Connaught Place PS");
-    setEmergencyName("Mahesh Sharma");
-    setEmergencyRelation("Father");
-    setEmergencyPhone("+91 98110 12345");
-  };
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!verifiedGeo) {
+      showToast({
+        type: "error",
+        title: "Location & Police Station Not Verified",
+        description:
+          "Please pin your home location, select a local Police Station on the map, and click 'Verify Location & Police Jurisdiction' first.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const cleanLast4 = aadhaarLast4.replace(/\D/g, "").slice(-4).padStart(4, "0");
@@ -84,11 +82,12 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
           "idempotency-key": `create-app-${fullName.trim().toLowerCase()}-${Date.now()}`,
         },
         body: JSON.stringify({
-          applicantId: `usr_${Date.now().toString().slice(-6)}`,
+          applicantId: currentUser?.id || `usr_${Date.now().toString().slice(-6)}`,
           serviceType,
           bookletType,
           rpoLocation,
           submitToDocumentsPending: !startInDraft,
+          geoVerification: verifiedGeo,
           profile: {
             fullName,
             dateOfBirth,
@@ -100,11 +99,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
             phone,
             aadhaarNumberMasked: maskedAadhaar,
             permanentAddress: {
-              street,
-              city,
-              state,
-              pincode,
-              policeStation,
+              street: verifiedGeo.street,
+              city: verifiedGeo.city,
+              state: verifiedGeo.state,
+              pincode: verifiedGeo.pincode,
+              policeStation: verifiedGeo.policeStationName,
             },
             emergencyContact: {
               name: emergencyName,
@@ -123,9 +122,7 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
       showToast({
         type: "success",
         title: `Application ${data.data.id} created`,
-        description: startInDraft
-          ? "Saved as Draft. Review details before proceeding to DigiLocker."
-          : "Demographics saved. Ready for DigiLocker document verification.",
+        description: `Geo-verified with ${verifiedGeo.policeStationName}. Ready for DigiLocker verification.`,
       });
       onCreated(data.data);
       onClose();
@@ -145,30 +142,22 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/45 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden border border-neutral-200 flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full overflow-hidden border border-neutral-200 flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div>
             <h3 className="font-semibold text-sm text-neutral-900">New Passport Application</h3>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Enter applicant demographics. Aadhaar digits are masked automatically before storage.
+              Complete demographics and verify your residence &amp; local Police Station directly on the map.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={fillSampleData}
-              className="px-2.5 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-[11px] font-medium text-neutral-700 transition-colors"
-            >
-              Fill Sample
-            </button>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100"
+            aria-label="Close modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Form Body */}
@@ -176,11 +165,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
           {/* Service Selection */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-medium text-slate-700 mb-1">Service Type</label>
+              <label className="block font-medium text-neutral-700 mb-1">Service Type</label>
               <select
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value as PassportServiceType)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white focus:outline-none focus:border-[#132B47]"
               >
                 <option value="FRESH_NORMAL">Fresh — Normal</option>
                 <option value="FRESH_TATKAAL">Fresh — Tatkaal</option>
@@ -190,11 +179,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-medium text-slate-700 mb-1">Booklet Pages</label>
+              <label className="block font-medium text-neutral-700 mb-1">Booklet Pages</label>
               <select
                 value={bookletType}
                 onChange={(e) => setBookletType(e.target.value as "36_PAGES" | "60_PAGES")}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white focus:outline-none focus:border-[#132B47]"
               >
                 <option value="36_PAGES">36 Pages (Standard)</option>
                 <option value="60_PAGES">60 Pages (Jumbo)</option>
@@ -202,58 +191,60 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-medium text-slate-700 mb-1">Passport Office (RPO)</label>
+              <label className="block font-medium text-neutral-700 mb-1">Passport Office (RPO)</label>
               <select
                 value={rpoLocation}
                 onChange={(e) => setRpoLocation(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white focus:outline-none focus:border-[#132B47]"
               >
                 <option value="RPO Delhi (R.K. Puram)">RPO Delhi (R.K. Puram)</option>
                 <option value="RPO Mumbai (Worli)">RPO Mumbai (Worli)</option>
                 <option value="RPO Bengaluru (Koramangala)">RPO Bengaluru (Koramangala)</option>
+                <option value="RPO Lucknow (Gomti Nagar)">RPO Lucknow (Gomti Nagar)</option>
                 <option value="RPO Ahmedabad (Gujarat)">RPO Ahmedabad (Gujarat)</option>
                 <option value="RPO Hyderabad (Secunderabad)">RPO Hyderabad (Secunderabad)</option>
+                <option value="RPO Chennai (Rayala Towers)">RPO Chennai (Rayala Towers)</option>
               </select>
             </div>
           </div>
 
           {/* Personal Info */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="pt-3 border-t border-neutral-200 space-y-3">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
               Applicant Demographics
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-700 mb-1">Full Name (as per records)</label>
+                <label className="block font-medium text-neutral-700 mb-1">Full Name (as per records)</label>
                 <input
                   required
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Aarav Verma"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                  placeholder="Enter full legal name"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md focus:outline-none focus:border-[#132B47]"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Date of Birth</label>
+                <label className="block font-medium text-neutral-700 mb-1">Date of Birth</label>
                 <input
                   required
                   type="date"
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md focus:outline-none focus:border-[#132B47]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Gender</label>
+                <label className="block font-medium text-neutral-700 mb-1">Gender</label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value as any)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white"
                 >
                   <option value="MALE">Male</option>
                   <option value="FEMALE">Female</option>
@@ -261,22 +252,22 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Place of Birth</label>
+                <label className="block font-medium text-neutral-700 mb-1">Place of Birth</label>
                 <input
                   required
                   type="text"
                   value={placeOfBirth}
                   onChange={(e) => setPlaceOfBirth(e.target.value)}
-                  placeholder="City"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  placeholder="City / Town"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Marital Status</label>
+                <label className="block font-medium text-neutral-700 mb-1">Marital Status</label>
                 <select
                   value={maritalStatus}
                   onChange={(e) => setMaritalStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white"
                 >
                   <option value="SINGLE">Single</option>
                   <option value="MARRIED">Married</option>
@@ -285,11 +276,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Employment</label>
+                <label className="block font-medium text-neutral-700 mb-1">Employment</label>
                 <select
                   value={employmentType}
                   onChange={(e) => setEmploymentType(e.target.value as any)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md bg-white"
                 >
                   <option value="PRIVATE">Private</option>
                   <option value="GOVERNMENT">Government</option>
@@ -303,29 +294,29 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Email Address</label>
+                <label className="block font-medium text-neutral-700 mb-1">Email Address</label>
                 <input
                   required
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="citizen@example.com"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  placeholder="you@example.com"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Mobile Number</label>
+                <label className="block font-medium text-neutral-700 mb-1">Mobile Number</label>
                 <input
                   required
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1 flex items-center justify-between">
+                <label className="block font-medium text-neutral-700 mb-1 flex items-center justify-between">
                   <span>Aadhaar (Last 4 or Full)</span>
                   <span className="font-mono text-[10px] text-emerald-700">{previewMask}</span>
                 </label>
@@ -335,127 +326,70 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
                   maxLength={14}
                   value={aadhaarLast4}
                   onChange={(e) => setAadhaarLast4(e.target.value)}
-                  placeholder="Last 4 digits (e.g. 8921)"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono"
+                  placeholder="Last 4 digits"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md font-mono"
                 />
               </div>
             </div>
           </div>
 
-          {/* Address & Jurisdiction */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Permanent Address & Police Jurisdiction
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-700 mb-1">Street / House / Locality</label>
-                <input
-                  required
-                  type="text"
-                  value={street}
-                  onChange={(e) => setStreet(e.target.value)}
-                  placeholder="House no, street, area"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">City</label>
-                <input
-                  required
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="New Delhi"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">State</label>
-                <input
-                  required
-                  type="text"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  placeholder="Delhi"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">6-Digit Pincode</label>
-                <input
-                  required
-                  type="text"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                  placeholder="110001"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Police Station</label>
-                <input
-                  required
-                  type="text"
-                  value={policeStation}
-                  onChange={(e) => setPoliceStation(e.target.value)}
-                  placeholder="Local Police Station"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
-                />
-              </div>
-            </div>
+          {/* Interactive Map Location & Police Station Verification */}
+          <div className="pt-3 border-t border-neutral-200">
+            <LocationPoliceMapPicker
+              onVerified={(payload) => setVerifiedGeo(payload)}
+              onInvalidate={() => setVerifiedGeo(null)}
+              isVerified={Boolean(verifiedGeo)}
+            />
           </div>
 
           {/* Emergency Contact */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
-            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="pt-3 border-t border-neutral-200 space-y-3">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
               Emergency Contact
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Contact Name</label>
+                <label className="block font-medium text-neutral-700 mb-1">Contact Name</label>
                 <input
                   required
                   type="text"
                   value={emergencyName}
                   onChange={(e) => setEmergencyName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Relationship</label>
+                <label className="block font-medium text-neutral-700 mb-1">Relationship</label>
                 <input
                   required
                   type="text"
                   value={emergencyRelation}
                   onChange={(e) => setEmergencyRelation(e.target.value)}
                   placeholder="Father / Mother / Spouse"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Contact Phone</label>
+                <label className="block font-medium text-neutral-700 mb-1">Contact Phone</label>
                 <input
                   required
                   type="text"
                   value={emergencyPhone}
                   onChange={(e) => setEmergencyPhone(e.target.value)}
                   placeholder="+91 98110 12345"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-md"
                 />
               </div>
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-600 pt-1 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-neutral-600 pt-1 cursor-pointer">
             <input
               type="checkbox"
               checked={startInDraft}
               onChange={(e) => setStartInDraft(e.target.checked)}
-              className="rounded text-slate-900"
+              className="rounded border-neutral-300 text-[#132B47]"
             />
             <span>Save as Draft first (keep in DRAFT state before proceeding to Document Checklist)</span>
           </label>
@@ -464,7 +398,11 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
           <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>PII masked automatically</span>
+              <span>
+                {verifiedGeo
+                  ? `Map verified (${verifiedGeo.policeStationName})`
+                  : "Map & Police Station verification required"}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -476,8 +414,8 @@ export const NewApplicationModal: React.FC<NewApplicationModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={submitting}
-                className="px-4 py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                disabled={submitting || !verifiedGeo}
+                className="px-4 py-2 rounded-md bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {submitting ? "Creating..." : "Create Application"}

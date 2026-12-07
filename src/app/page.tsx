@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { PassportApplication, NotificationItem } from "@/types";
+import React, { useState, useEffect, useCallback } from "react";
+import { PassportApplication, NotificationItem, SessionUser } from "@/types";
 import { Navbar } from "@/components/layout/Navbar";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ApplicantPortal } from "@/components/applicant/ApplicantPortal";
 import { OperatorDashboard } from "@/components/operator/OperatorDashboard";
 import { AuditTrailViewer } from "@/components/audit/AuditTrailViewer";
@@ -23,6 +24,9 @@ interface DashboardStats {
 
 export default function Home() {
   const { showToast } = useToast();
+  const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+
   const [activeTab, setActiveTab] = useState<"applicant" | "operator" | "audit" | "docs">("applicant");
   const [applications, setApplications] = useState<PassportApplication[]>([]);
   const [selectedAppId, setSelectedAppId] = useState<string>("");
@@ -34,7 +38,7 @@ export default function Home() {
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [appRes, notifRes, statsRes] = await Promise.all([
         fetch("/api/applications"),
@@ -47,9 +51,14 @@ export default function Home() {
 
       if (appData.success) {
         setApplications(appData.data);
-        if (!selectedAppId && appData.data.length > 0) {
-          const priya = appData.data.find((a: PassportApplication) => a.id === "APP-2026-44120");
-          setSelectedAppId(priya ? priya.id : appData.data[0].id);
+        if (appData.data.length > 0) {
+          setSelectedAppId((prev) =>
+            prev && appData.data.some((a: PassportApplication) => a.id === prev)
+              ? prev
+              : appData.data[0].id
+          );
+        } else {
+          setSelectedAppId("");
         }
       }
       if (notifData.success) {
@@ -59,33 +68,70 @@ export default function Home() {
         setStats(statsData.data);
       }
     } catch (err) {
-      console.error("Failed to load initial data:", err);
+      console.error("Failed to load workspace data:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/me");
+        const json = await res.json();
+        if (!active) return;
+        if (json.success && json.user) {
+          setCurrentUser(json.user);
+          setActiveTab(json.user.role === "OPERATOR" ? "operator" : "applicant");
+          await loadData();
+        } else {
+          setLoading(false);
+        }
+      } catch {
+        setLoading(false);
+      } finally {
+        if (active) setAuthChecked(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadData]);
+
+  const handleAuthenticated = async (user: SessionUser) => {
+    setCurrentUser(user);
+    setActiveTab(user.role === "OPERATOR" ? "operator" : "applicant");
+    setLoading(true);
+    await loadData();
+  };
+
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setCurrentUser(null);
+    setApplications([]);
+    setSelectedAppId("");
+    setNotifications([]);
+    setStats(null);
+  };
 
   const handleResetDemo = async () => {
     setIsResetting(true);
     try {
       await fetch("/api/seed/reset", { method: "POST" });
-      setSelectedAppId("APP-2026-44120");
+      setSelectedAppId("");
       await loadData();
       setIsResetConfirmOpen(false);
       showToast({
         type: "info",
         title: "Workspace Reset",
-        description: "Restored initial seed applications and verified SHA-256 audit ledger.",
+        description: "Restored verification queue and verified SHA-256 audit ledger.",
       });
     } catch {
       showToast({
         type: "error",
         title: "Reset Failed",
-        description: "Could not reset demo data.",
+        description: "Could not reset workspace data.",
       });
     } finally {
       setIsResetting(false);
@@ -120,6 +166,18 @@ export default function Home() {
     }
   };
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB]">
+        <div className="w-6 h-6 border-2 border-[#132B47] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  }
+
   const unreadCount = notifications.filter((n) => !n.read).length;
   const reviewQueueCount = applications.filter(
     (a) => a.status === "SUBMITTED" || a.status === "UNDER_OPERATOR_REVIEW"
@@ -136,6 +194,8 @@ export default function Home() {
         onOpenNewApp={() => setIsNewAppOpen(true)}
         onResetDemo={() => setIsResetConfirmOpen(true)}
         isResetting={isResetting}
+        currentUser={currentUser}
+        onSignOut={handleSignOut}
       />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
@@ -150,14 +210,16 @@ export default function Home() {
             {stats && (
               <div className="bg-white border border-neutral-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 text-xs">
                 <div className="px-4 py-3 flex items-center justify-between">
-                  <span className="text-neutral-500">Total Applications</span>
+                  <span className="text-neutral-500">
+                    {currentUser.role === "OPERATOR" ? "Queue Applications" : "My Applications"}
+                  </span>
                   <span className="font-semibold text-neutral-900 tabular-nums text-sm">
                     {stats.totalApplications}
                   </span>
                 </div>
 
                 <div className="px-4 py-3 flex items-center justify-between">
-                  <span className="text-neutral-500">Review Queue</span>
+                  <span className="text-neutral-500">In Review</span>
                   <div className="flex items-center gap-2">
                     {stats.flaggedCases > 0 && (
                       <span className="text-[10px] font-medium text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/80 tabular-nums">
@@ -191,17 +253,18 @@ export default function Home() {
               </div>
             )}
 
-            {activeTab === "applicant" && (
+            {activeTab === "applicant" && currentUser.role !== "OPERATOR" && (
               <ApplicantPortal
                 applications={applications}
                 selectedAppId={selectedAppId}
                 onSelectApplication={setSelectedAppId}
                 onOpenNewApp={() => setIsNewAppOpen(true)}
                 onRefresh={loadData}
+                currentUser={currentUser}
               />
             )}
 
-            {activeTab === "operator" && (
+            {activeTab === "operator" && currentUser.role === "OPERATOR" && (
               <OperatorDashboard applications={applications} onRefresh={loadData} />
             )}
 
@@ -215,7 +278,7 @@ export default function Home() {
       <footer className="border-t border-neutral-200 py-4 text-xs text-neutral-500 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px]">
           <span className="font-medium text-neutral-700">
-            PassportAssist — Consent-Led DigiLocker &amp; State Machine Prototype
+            PassportAssist — Geo-Verified Police Jurisdiction &amp; DigiLocker Workflow
           </span>
           <span className="text-neutral-400">
             Simulated Sandbox • No Real Government Credentials
@@ -234,6 +297,7 @@ export default function Home() {
       <NewApplicationModal
         isOpen={isNewAppOpen}
         onClose={() => setIsNewAppOpen(false)}
+        currentUser={currentUser}
         onCreated={(newApp) => {
           setSelectedAppId(newApp.id);
           setActiveTab("applicant");
@@ -243,9 +307,9 @@ export default function Home() {
 
       <ConfirmDialog
         isOpen={isResetConfirmOpen}
-        title="Reset Demo Workspace?"
-        description="Clears newly created records and restores Rahul Sharma and Priya Patel seed applications with a verified audit chain."
-        confirmLabel="Reset Workspace"
+        title="Reset Review Queue?"
+        description="Clears newly created records and restores clean seed queue entries with a verified audit chain."
+        confirmLabel="Reset Queue"
         isLoading={isResetting}
         onConfirm={handleResetDemo}
         onCancel={() => setIsResetConfirmOpen(false)}

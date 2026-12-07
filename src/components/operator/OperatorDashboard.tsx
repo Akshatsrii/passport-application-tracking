@@ -335,6 +335,16 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                     ? `Slot: ${activeApp.appointment.tokenNumber}`
                     : "No PSK Slot"}
                 </span>
+                {activeApp.geoVerification?.verified && (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${activeApp.geoVerification.applicantLat},${activeApp.geoVerification.applicantLng}&destination=${activeApp.geoVerification.policeStationLat},${activeApp.geoVerification.policeStationLng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2 py-0.5 rounded-md text-[10px] font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 hover:underline"
+                  >
+                    Map Verified ({activeApp.geoVerification.distanceKm} km to PS)
+                  </a>
+                )}
               </div>
             </div>
           </div>
