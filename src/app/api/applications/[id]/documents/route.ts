@@ -3,6 +3,7 @@ import { db } from "@/lib/db/store";
 import { ManualDocumentSchema } from "@/lib/validations";
 import { sha256 } from "@/lib/utils/crypto";
 import { withApiHandler } from "@/lib/api/handler";
+import { assertApplicationAccess } from "@/lib/api/auth";
 import { NotFoundError } from "@/lib/api/errors";
 import { ApplicationDocument } from "@/types";
 
@@ -21,6 +22,7 @@ export const POST = withApiHandler<{ params: { id: string } }>(
     if (!app) {
       throw new NotFoundError(`Application ${id} not found.`);
     }
+    assertApplicationAccess(request, app);
 
     const cleanNum = validated.documentNumber.trim();
     const maskedNum =

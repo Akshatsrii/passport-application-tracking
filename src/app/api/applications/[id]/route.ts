@@ -4,6 +4,7 @@ import { getAllowedTransitions } from "@/lib/state-machine/transitions";
 import { UpdateProfileSchema } from "@/lib/validations";
 import { maskAadhaar } from "@/lib/utils/crypto";
 import { withApiHandler } from "@/lib/api/handler";
+import { assertApplicationAccess, extractActorContext } from "@/lib/api/auth";
 import { IllegalTransitionError, NotFoundError } from "@/lib/api/errors";
 import { ActorRole } from "@/types";
 
@@ -18,6 +19,7 @@ export const GET = withApiHandler<{ params: { id: string } }>(
     if (!app) {
       throw new NotFoundError(`Application ${id} not found.`);
     }
+    assertApplicationAccess(request, app);
 
     db.checkAndExpireConsent(id);
     const allowedTransitions = getAllowedTransitions(app, role);
@@ -45,6 +47,7 @@ export const PATCH = withApiHandler<{ params: { id: string } }>(
     if (!app) {
       throw new NotFoundError(`Application ${id} not found.`);
     }
+    assertApplicationAccess(request, app);
 
     if (
       app.status !== "DRAFT" &&
@@ -95,5 +98,25 @@ export const PATCH = withApiHandler<{ params: { id: string } }>(
     });
 
     return NextResponse.json({ success: true, data: updated });
+  }
+);
+
+export const DELETE = withApiHandler<{ params: { id: string } }>(
+  { routeName: "DELETE /api/applications/[id]", isMutation: true },
+  async (request, { params }) => {
+    const { id } = params;
+    const app = db.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+    assertApplicationAccess(request, app);
+
+    const actorCtx = extractActorContext(request, "APPLICANT");
+    db.deleteDraftApplication(id, actorCtx.actorName, actorCtx.actorId);
+
+    return NextResponse.json({
+      success: true,
+      message: `Unsubmitted application ${id} deleted.`,
+    });
   }
 );

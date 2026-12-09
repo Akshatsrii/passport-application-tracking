@@ -587,6 +587,32 @@ class MemoryStore implements IApplicationRepository {
     return updated;
   }
 
+  deleteDraftApplication(id: string, actorName: string, actorId: string): void {
+    const existing = this.getApplication(id);
+    if (!existing) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+    if (existing.status !== "DRAFT" && existing.status !== "DOCUMENTS_PENDING") {
+      throw new IllegalTransitionError(
+        `Cannot withdraw application ${id} once documents are fetched or submitted (status: ${existing.status}).`
+      );
+    }
+
+    delete this.data.applications[id];
+    this.data.notifications = this.data.notifications.filter((n) => n.applicationId !== id);
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId,
+      actorName,
+      action: "APPLICATION_DRAFT_DELETED",
+      previousStatus: existing.status,
+      details: { applicantName: existing.profile.fullName },
+      ipAddress: "127.0.0.1",
+    });
+    this.persist();
+  }
+
   transitionStatus(
     id: string,
     toStatus: ApplicationStatus,

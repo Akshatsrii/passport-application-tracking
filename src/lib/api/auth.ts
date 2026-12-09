@@ -1,4 +1,4 @@
-import { ActorRole } from "@/types";
+import { ActorRole, PassportApplication } from "@/types";
 import { UnauthorizedRoleError } from "./errors";
 import { getSessionFromRequest } from "@/lib/auth/session";
 
@@ -47,6 +47,25 @@ export function assertRole(ctx: ActorContext, allowedRoles: ActorRole[]): void {
   if (!allowedRoles.includes(ctx.role)) {
     throw new UnauthorizedRoleError(
       `Role '${ctx.role}' is not authorized to perform this operation. Required: ${allowedRoles.join(", ")}.`
+    );
+  }
+}
+
+/**
+ * Enforces object-level authorization (BOLA / IDOR guard) whenever a browser session exists.
+ * Citizens can access/modify only applications whose applicantId matches their session id.
+ * Operators have cross-application queue access.
+ */
+export function assertApplicationAccess(
+  request: Request,
+  application: PassportApplication
+): void {
+  const session = getSessionFromRequest(request);
+  if (!session) return;
+  if (session.role === "OPERATOR") return;
+  if (application.applicantId !== session.id) {
+    throw new UnauthorizedRoleError(
+      `You are not authorized to access or modify application ${application.id}.`
     );
   }
 }

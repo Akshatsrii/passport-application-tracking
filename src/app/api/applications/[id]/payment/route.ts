@@ -3,15 +3,17 @@ import { db } from "@/lib/db/store";
 import { FeePaymentSchema } from "@/lib/validations";
 import { calculatePassportFee } from "@/lib/domain/fee-calculator";
 import { withApiHandler } from "@/lib/api/handler";
+import { assertApplicationAccess } from "@/lib/api/auth";
 import { NotFoundError } from "@/lib/api/errors";
 
 export const GET = withApiHandler<{ params: { id: string } }>(
   { routeName: "GET /api/applications/[id]/payment" },
-  async (_request, { params }) => {
+  async (request, { params }) => {
     const app = db.getApplication(params.id);
     if (!app) {
       throw new NotFoundError(`Application ${params.id} not found.`);
     }
+    assertApplicationAccess(request, app);
 
     const schedule = calculatePassportFee(app.serviceType, app.bookletType);
     return NextResponse.json({
@@ -31,6 +33,12 @@ export const POST = withApiHandler<{ params: { id: string } }>(
     supportIdempotency: true,
   },
   async (request, { params }) => {
+    const app = db.getApplication(params.id);
+    if (!app) {
+      throw new NotFoundError(`Application ${params.id} not found.`);
+    }
+    assertApplicationAccess(request, app);
+
     const body = await request.json();
     const validated = FeePaymentSchema.parse(body);
 
