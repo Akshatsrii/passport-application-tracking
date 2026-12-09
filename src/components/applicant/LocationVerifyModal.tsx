@@ -87,6 +87,7 @@ export const LocationVerifyModal: React.FC<LocationVerifyModalProps> = ({
         <div className="p-6 overflow-y-auto">
           <LocationPoliceMapPicker
             initialAddress={application.profile.permanentAddress}
+            initialGeo={application.geoVerification}
             onVerified={handleSaveGeo}
             onInvalidate={() => setVerifiedGeo(null)}
             isVerified={Boolean(verifiedGeo)}

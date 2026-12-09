@@ -14,6 +14,7 @@ import { ApplicationSlipModal } from "./ApplicationSlipModal";
 import { ManualDocumentModal } from "./ManualDocumentModal";
 import { PaymentAppointmentModal } from "./PaymentAppointmentModal";
 import { LocationVerifyModal } from "./LocationVerifyModal";
+import { FeeReceiptModal } from "./FeeReceiptModal";
 import { AiVerificationPanel } from "../ai/AiVerificationPanel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
@@ -38,6 +39,8 @@ import {
   Calendar,
   MapPin,
   ExternalLink,
+  Trash2,
+  Receipt,
 } from "lucide-react";
 
 interface ApplicantPortalProps {
@@ -62,6 +65,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
   const [isManualDocOpen, setIsManualDocOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isRevokeConfirmOpen, setIsRevokeConfirmOpen] = useState(false);
+  const [isDeleteDraftConfirmOpen, setIsDeleteDraftConfirmOpen] = useState(false);
+  const [isDeletingDraft, setIsDeletingDraft] = useState(false);
+  const [isFeeReceiptOpen, setIsFeeReceiptOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -203,6 +209,33 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
       });
     } finally {
       setIsRevoking(false);
+    }
+  };
+
+  const handleDeleteDraft = async () => {
+    setIsDeletingDraft(true);
+    try {
+      const res = await fetch(`/api/applications/${currentApp.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Could not withdraw draft");
+
+      showToast({
+        type: "info",
+        title: "Application Withdrawn",
+        description: `${currentApp.id} removed from your workspace.`,
+      });
+      setIsDeleteDraftConfirmOpen(false);
+      onRefresh();
+    } catch (err: any) {
+      showToast({
+        type: "error",
+        title: "Withdrawal Failed",
+        description: err.message,
+      });
+    } finally {
+      setIsDeletingDraft(false);
     }
   };
 
@@ -581,14 +614,25 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                         {currentApp.geoVerification.distanceKm} km &middot;{" "}
                         {currentApp.geoVerification.applicantLat.toFixed(4)},{currentApp.geoVerification.applicantLng.toFixed(4)}
                       </span>
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&origin=${currentApp.geoVerification.applicantLat},${currentApp.geoVerification.applicantLng}&destination=${currentApp.geoVerification.policeStationLat},${currentApp.geoVerification.policeStationLng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0B47A8] hover:underline inline-flex items-center gap-0.5 font-sans font-medium"
-                      >
-                        Google Maps <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
+                      <div className="flex items-center gap-2 font-sans">
+                        {isEditable && (
+                          <button
+                            type="button"
+                            onClick={() => setIsLocationModalOpen(true)}
+                            className="text-neutral-600 hover:text-neutral-900 underline font-medium"
+                          >
+                            Update Pin
+                          </button>
+                        )}
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&origin=${currentApp.geoVerification.applicantLat},${currentApp.geoVerification.applicantLng}&destination=${currentApp.geoVerification.policeStationLat},${currentApp.geoVerification.policeStationLng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#0B47A8] hover:underline inline-flex items-center gap-0.5 font-medium"
+                        >
+                          Google Maps <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      </div>
                     </dd>
                   ) : (
                     !isPostSubmission && (
@@ -617,6 +661,18 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
+
+            {(currentApp.status === "DRAFT" || currentApp.status === "DOCUMENTS_PENDING") &&
+              !isEditingProfile && (
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteDraftConfirmOpen(true)}
+                  className="w-full py-1.5 rounded-md border border-neutral-200 hover:border-rose-200 hover:bg-rose-50/50 text-neutral-500 hover:text-rose-700 text-[11px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Withdraw Unsubmitted Application
+                </button>
+              )}
           </section>
 
           {/* Statutory Consent Artifact */}
@@ -686,9 +742,14 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
               </div>
               {currentApp.feePayment?.status === "PAID_SIMULATED" ||
               currentApp.feePayment?.status === "PAID_LIVE_PHONEPE" ? (
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  Paid
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsFeeReceiptOpen(true)}
+                  className="text-[10px] font-medium px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 shrink-0 inline-flex items-center gap-1"
+                >
+                  <Receipt className="w-3 h-3" />
+                  Receipt
+                </button>
               ) : (
                 <button
                   type="button"
@@ -1027,6 +1088,12 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         onClose={() => setIsArnModalOpen(false)}
       />
 
+      <FeeReceiptModal
+        isOpen={isFeeReceiptOpen}
+        application={currentApp}
+        onClose={() => setIsFeeReceiptOpen(false)}
+      />
+
       <PaymentAppointmentModal
         mode={payAptModalMode}
         application={currentApp}
@@ -1050,6 +1117,17 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({
         isLoading={isRevoking}
         onConfirm={handleRevokeConsent}
         onCancel={() => setIsRevokeConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={isDeleteDraftConfirmOpen}
+        title="Withdraw Unsubmitted Application?"
+        description={`Deletes draft ${currentApp.id} from your workspace and records withdrawal in the audit ledger.`}
+        confirmLabel="Withdraw Draft"
+        destructive
+        isLoading={isDeletingDraft}
+        onConfirm={handleDeleteDraft}
+        onCancel={() => setIsDeleteDraftConfirmOpen(false)}
       />
     </div>
   );

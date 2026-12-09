@@ -13,6 +13,7 @@ import {
   Navigation,
 } from "lucide-react";
 import type { GeoSearchCandidate, PoliceStationCandidate } from "@/lib/geo/service";
+import type { GeoVerificationRecord } from "@/types";
 
 const LeafletMapCanvas = dynamic(
   () => import("./LeafletMapCanvas").then((mod) => mod.LeafletMapCanvas),
@@ -50,6 +51,7 @@ interface LocationPoliceMapPickerProps {
     pincode?: string;
     policeStation?: string;
   };
+  initialGeo?: GeoVerificationRecord;
   onVerified: (payload: VerifiedGeoPayload) => void;
   onInvalidate?: () => void;
   isVerified: boolean;
@@ -68,12 +70,14 @@ function calcKm(lat1: number, lng1: number, lat2: number, lng2: number): number 
 
 export const LocationPoliceMapPicker: React.FC<LocationPoliceMapPickerProps> = ({
   initialAddress,
+  initialGeo,
   onVerified,
   onInvalidate,
   isVerified,
 }) => {
   const [searchText, setSearchText] = useState(
-    [initialAddress?.street, initialAddress?.city].filter(Boolean).join(", ")
+    initialGeo?.formattedAddress ||
+      [initialAddress?.street, initialAddress?.city].filter(Boolean).join(", ")
   );
   const [searchResults, setSearchResults] = useState<GeoSearchCandidate[]>([]);
   const [searching, setSearching] = useState(false);
@@ -81,22 +85,41 @@ export const LocationPoliceMapPicker: React.FC<LocationPoliceMapPickerProps> = (
   const [loadingStations, setLoadingStations] = useState(false);
 
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>({
-    lat: 28.6139,
-    lng: 77.209,
+    lat: initialGeo?.applicantLat ?? 28.6139,
+    lng: initialGeo?.applicantLng ?? 77.209,
   });
-  const [homePin, setHomePin] = useState<{ lat: number; lng: number } | null>(null);
-  const [pinSource, setPinSource] = useState<"GPS" | "MAP_PIN" | "ADDRESS_SEARCH">("ADDRESS_SEARCH");
+  const [homePin, setHomePin] = useState<{ lat: number; lng: number } | null>(
+    initialGeo ? { lat: initialGeo.applicantLat, lng: initialGeo.applicantLng } : null
+  );
+  const [pinSource, setPinSource] = useState<"GPS" | "MAP_PIN" | "ADDRESS_SEARCH">(
+    initialGeo?.source || "ADDRESS_SEARCH"
+  );
   const [pinMode, setPinMode] = useState<"home" | "police">("home");
   const [mapView, setMapView] = useState<"interactive" | "google_embed">("interactive");
 
   const [street, setStreet] = useState(initialAddress?.street || "");
-  const [city, setCity] = useState(initialAddress?.city || "");
-  const [stateName, setStateName] = useState(initialAddress?.state || "");
-  const [pincode, setPincode] = useState(initialAddress?.pincode || "");
-  const [formattedAddress, setFormattedAddress] = useState("");
+  const [city, setCity] = useState(initialGeo?.city || initialAddress?.city || "");
+  const [stateName, setStateName] = useState(initialGeo?.state || initialAddress?.state || "");
+  const [pincode, setPincode] = useState(initialGeo?.pincode || initialAddress?.pincode || "");
+  const [formattedAddress, setFormattedAddress] = useState(initialGeo?.formattedAddress || "");
 
   const [stations, setStations] = useState<PoliceStationCandidate[]>([]);
-  const [selectedStation, setSelectedStation] = useState<PoliceStationCandidate | null>(null);
+  const [selectedStation, setSelectedStation] = useState<PoliceStationCandidate | null>(
+    initialGeo
+      ? {
+          id: "ps-existing",
+          name: initialGeo.policeStationName,
+          address: initialGeo.policeStationAddress,
+          city: initialGeo.city,
+          state: initialGeo.state,
+          pincode: initialGeo.pincode,
+          lat: initialGeo.policeStationLat,
+          lng: initialGeo.policeStationLng,
+          distanceKm: initialGeo.distanceKm,
+          source: "OSM_OVERPASS",
+        }
+      : null
+  );
   const [customPsName, setCustomPsName] = useState("");
   const [geoError, setGeoError] = useState<string | null>(null);
 
