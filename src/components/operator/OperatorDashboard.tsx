@@ -15,6 +15,9 @@ import {
   Compass,
   Printer,
   Truck,
+  Download,
+  MapPin,
+  ExternalLink,
 } from "lucide-react";
 
 interface OperatorDashboardProps {
@@ -50,6 +53,21 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
   const activeApp =
     applications.find((a) => a.id === selectedAppId) || applications[0];
 
+  const filterCounts: Record<string, number> = {
+    ALL: applications.length,
+    SUBMITTED: applications.filter((a) => a.status === "SUBMITTED").length,
+    FLAGGED: applications.filter(
+      (a) =>
+        a.flags.hasNameMismatch ||
+        a.flags.hasDobMismatch ||
+        a.flags.requiresManualVerification
+    ).length,
+    ADDITIONAL_INFO_REQUESTED: applications.filter(
+      (a) => a.status === "ADDITIONAL_INFO_REQUESTED"
+    ).length,
+    APPROVED: applications.filter((a) => a.status === "APPROVED").length,
+  };
+
   const filteredApps = applications.filter((app) => {
     const matchesStatus =
       statusFilter === "ALL"
@@ -69,6 +87,42 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
 
     return matchesStatus && matchesSearch;
   });
+
+  const handleExportQueueCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = [
+      "ARN",
+      "ApplicantName",
+      "ServiceType",
+      "RPO",
+      "Status",
+      "PoliceStation",
+      "GeoDistanceKm",
+      "FeeStatus",
+      "SlotToken",
+    ];
+    const rows = filteredApps.map((a) => [
+      esc(a.id),
+      esc(a.profile.fullName),
+      esc(a.serviceType),
+      esc(a.rpoLocation),
+      esc(a.status),
+      esc(a.profile.permanentAddress.policeStation),
+      esc(a.geoVerification?.verified ? a.geoVerification.distanceKm : "UNVERIFIED"),
+      esc(a.feePayment?.status || "UNPAID"),
+      esc(a.appointment?.tokenNumber || "NONE"),
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `passport_queue_${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const handleDecision = async (
     decision: "APPROVED" | "REJECTED" | "ADDITIONAL_INFO_REQUESTED"
@@ -209,19 +263,35 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-1 flex-wrap">
-            {["ALL", "SUBMITTED", "FLAGGED", "APPROVED"].map((f) => (
+            {[
+              { key: "ALL", label: "All" },
+              { key: "SUBMITTED", label: "Submitted" },
+              { key: "FLAGGED", label: "Flagged" },
+              { key: "ADDITIONAL_INFO_REQUESTED", label: "Clarification" },
+              { key: "APPROVED", label: "Approved" },
+            ].map((f) => (
               <button
-                key={f}
-                onClick={() => setStatusFilter(f)}
-                className={`px-2.5 py-1.5 text-[11px] rounded-md font-medium transition-colors ${
-                  statusFilter === f
+                key={f.key}
+                onClick={() => setStatusFilter(f.key)}
+                className={`px-2.5 py-1.5 text-[11px] rounded-md font-medium transition-colors tabular-nums ${
+                  statusFilter === f.key
                     ? "bg-[#132B47] text-white"
                     : "bg-neutral-100 text-neutral-600 hover:text-neutral-900"
                 }`}
               >
-                {f}
+                {f.label} ({filterCounts[f.key] ?? 0})
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={handleExportQueueCsv}
+              className="px-2.5 py-1.5 text-[11px] rounded-md border border-neutral-200 hover:bg-neutral-50 text-neutral-700 font-medium inline-flex items-center gap-1 transition-colors ml-1"
+              title="Export filtered applications to CSV"
+            >
+              <Download className="w-3 h-3 text-neutral-500" />
+              CSV
+            </button>
           </div>
         </div>
       </div>
@@ -357,6 +427,43 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
             onRefresh={onRefresh}
             onApplySuggestedRemark={(r) => setRemarks(r)}
           />
+
+          {/* Geo-Jurisdiction & Police Verification Card */}
+          <div className="bg-white rounded-lg border border-neutral-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start gap-2.5">
+              <MapPin className="w-4 h-4 text-[#132B47] shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold text-neutral-900 flex items-center gap-2 flex-wrap">
+                  <span>Police Jurisdiction: {activeApp.profile.permanentAddress.policeStation}</span>
+                  {activeApp.geoVerification?.verified ? (
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Map Verified ({activeApp.geoVerification.distanceKm} km)
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                      Not Map-Verified
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-neutral-500 font-mono mt-0.5 tabular-nums">
+                  {activeApp.geoVerification?.verified
+                    ? `Coords: ${activeApp.geoVerification.applicantLat.toFixed(4)}, ${activeApp.geoVerification.applicantLng.toFixed(4)} • Checksum: ${activeApp.geoVerification.verificationChecksum.slice(0, 14)}...`
+                    : `${activeApp.profile.permanentAddress.city}, ${activeApp.profile.permanentAddress.pincode}`}
+                </div>
+              </div>
+            </div>
+
+            {activeApp.geoVerification?.verified && (
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&origin=${activeApp.geoVerification.applicantLat},${activeApp.geoVerification.applicantLng}&destination=${activeApp.geoVerification.policeStationLat},${activeApp.geoVerification.policeStationLng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50 text-[#0B47A8] text-[11px] font-medium inline-flex items-center gap-1 self-start sm:self-auto shrink-0"
+              >
+                Inspect Route <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
 
           {/* Side-by-Side Reconciliation Table */}
           <div className="bg-white rounded-lg border border-neutral-200 p-5 space-y-4">
