@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Bell, RotateCcw, Plus, LogOut } from "lucide-react";
+import { Bell, RotateCcw, Plus, LogOut, UserCheck, Search } from "lucide-react";
 import { SessionUser } from "@/types";
 
 interface NavbarProps {
@@ -15,6 +15,8 @@ interface NavbarProps {
   isResetting: boolean;
   currentUser: SessionUser;
   onSignOut: () => void;
+  onOpenAccountSettings: () => void;
+  onOpenTrackArn: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -28,6 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isResetting,
   currentUser,
   onSignOut,
+  onOpenAccountSettings,
+  onOpenTrackArn,
 }) => {
   const isOperator = currentUser.role === "OPERATOR";
 
@@ -128,6 +132,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden sm:inline">Reset</span>
               </button>
             )}
+
+            <button
+              onClick={onOpenTrackArn}
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors flex items-center gap-1.5"
+              title="Track ARN status"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Track ARN</span>
+            </button>
+
+            <button
+              onClick={onOpenAccountSettings}
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-neutral-200 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors flex items-center gap-1.5"
+              title="Account settings & password"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span className="hidden md:inline truncate max-w-[110px]">
+                {currentUser.fullName.split(" ")[0]}
+              </span>
+            </button>
 
             <button
               onClick={onOpenNotifications}

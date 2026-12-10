@@ -481,6 +481,60 @@ class MemoryStore implements IApplicationRepository {
     };
   }
 
+  updateUserAccount(
+    id: string,
+    updates: {
+      fullName?: string;
+      phone?: string;
+      currentPassword?: string;
+      newPassword?: string;
+    }
+  ): SessionUser {
+    this.syncFromDisk();
+    if (!this.data.users || !this.data.users[id]) {
+      throw new NotFoundError("Account not found.");
+    }
+    const account = this.data.users[id];
+
+    if (updates.newPassword) {
+      if (!updates.currentPassword || !verifyPassword(updates.currentPassword, account.passwordHash)) {
+        throw new UnauthorizedRoleError("Current password is incorrect.");
+      }
+      account.passwordHash = hashPassword(updates.newPassword);
+    }
+
+    if (updates.fullName?.trim()) {
+      account.fullName = updates.fullName.trim();
+    }
+    if (updates.phone?.trim()) {
+      account.phone = updates.phone.trim();
+    }
+
+    this.appendAuditLog({
+      actorRole: account.role,
+      actorId: account.id,
+      actorName: account.fullName,
+      action: "ACCOUNT_PROFILE_UPDATED",
+      details: {
+        updatedFields: Object.keys(updates).filter(
+          (k) => k !== "currentPassword" && k !== "newPassword" && (updates as any)[k]
+        ),
+        passwordRotated: Boolean(updates.newPassword),
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.data.users[id] = account;
+    this.persist();
+    return {
+      id: account.id,
+      fullName: account.fullName,
+      email: account.email,
+      phone: account.phone,
+      role: account.role,
+    };
+  }
+
   verifyApplicationLocation(
     id: string,
     input: Omit<GeoVerificationRecord, "verified" | "verifiedAt" | "verificationChecksum"> & { street?: string },

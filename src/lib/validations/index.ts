@@ -54,6 +54,13 @@ export const LoginUserSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export const UpdateAccountSchema = z.object({
+  fullName: z.string().min(2, "Full name must be at least 2 characters").optional(),
+  phone: z.string().min(10, "Mobile number must have at least 10 digits").optional(),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().min(6, "New password must be at least 6 characters").optional(),
+});
+
 export const UpdateProfileSchema = z.object({
   serviceType: z.enum(["FRESH_NORMAL", "FRESH_TATKAAL", "REISSUE_NORMAL", "REISSUE_TATKAAL"]).optional(),
   bookletType: z.enum(["36_PAGES", "60_PAGES"]).optional(),

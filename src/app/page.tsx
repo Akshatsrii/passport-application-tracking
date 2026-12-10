@@ -10,6 +10,8 @@ import { AuditTrailViewer } from "@/components/audit/AuditTrailViewer";
 import { NotificationDrawer } from "@/components/notifications/NotificationDrawer";
 import { SpecsViewer } from "@/components/docs/SpecsViewer";
 import { NewApplicationModal } from "@/components/applicant/NewApplicationModal";
+import { AccountSettingsModal } from "@/components/auth/AccountSettingsModal";
+import { TrackArnModal } from "@/components/applicant/TrackArnModal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 
@@ -34,6 +36,8 @@ export default function Home() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false);
   const [isNewAppOpen, setIsNewAppOpen] = useState<boolean>(false);
+  const [isAccountOpen, setIsAccountOpen] = useState<boolean>(false);
+  const [isTrackOpen, setIsTrackOpen] = useState<boolean>(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -239,6 +243,8 @@ export default function Home() {
         isResetting={isResetting}
         currentUser={currentUser}
         onSignOut={handleSignOut}
+        onOpenAccountSettings={() => setIsAccountOpen(true)}
+        onOpenTrackArn={() => setIsTrackOpen(true)}
       />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
@@ -346,6 +352,19 @@ export default function Home() {
           setActiveTab("applicant");
           loadData();
         }}
+      />
+
+      <AccountSettingsModal
+        isOpen={isAccountOpen}
+        user={currentUser}
+        onClose={() => setIsAccountOpen(false)}
+        onUpdated={(updated) => setCurrentUser(updated)}
+      />
+
+      <TrackArnModal
+        isOpen={isTrackOpen}
+        onClose={() => setIsTrackOpen(false)}
+        requireDob={currentUser.role !== "OPERATOR"}
       />
 
       <ConfirmDialog

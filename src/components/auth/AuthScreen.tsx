@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { SessionUser } from "@/types";
-import { ShieldCheck, Lock, UserPlus, LogIn, BadgeCheck, MapPin, FileCheck2 } from "lucide-react";
+import { ShieldCheck, Lock, UserPlus, LogIn, BadgeCheck, MapPin, FileCheck2, Search } from "lucide-react";
+import { TrackArnModal } from "@/components/applicant/TrackArnModal";
 
 interface AuthScreenProps {
   onAuthenticated: (user: SessionUser) => void;
@@ -10,6 +11,7 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [isTrackOpen, setIsTrackOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -262,24 +264,39 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                 </button>
               </form>
 
-              {/* RPO Officer Portal Link (Separate, explicit) */}
-              <div className="px-6 py-3.5 bg-neutral-50 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-                <span className="text-neutral-500 flex items-center gap-1.5">
-                  <BadgeCheck className="w-3.5 h-3.5 text-[#132B47]" />
-                  RPO Verification Officer?
-                </span>
-                <button
-                  type="button"
-                  onClick={fillOfficerCredentials}
-                  className="font-medium text-[#132B47] hover:underline text-left sm:text-right"
-                >
-                  Use Officer Login (vikram.joshi@passport.gov.in)
-                </button>
+              {/* RPO Officer Portal + Quick ARN Tracker */}
+              <div className="px-6 py-3.5 bg-neutral-50 border-t border-neutral-200 space-y-2 text-[11px]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-neutral-500 flex items-center gap-1.5">
+                    <BadgeCheck className="w-3.5 h-3.5 text-[#132B47]" />
+                    RPO Verification Officer?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fillOfficerCredentials}
+                    className="font-medium text-[#132B47] hover:underline text-left sm:text-right"
+                  >
+                    Use Officer Login (vikram.joshi@passport.gov.in)
+                  </button>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-neutral-200/70">
+                  <span className="text-neutral-500">Quick ARN Status Check</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsTrackOpen(true)}
+                    className="font-medium text-[#0B47A8] hover:underline inline-flex items-center gap-1"
+                  >
+                    <Search className="w-3 h-3" />
+                    Track Application by ARN &amp; DOB
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <TrackArnModal isOpen={isTrackOpen} onClose={() => setIsTrackOpen(false)} />
     </div>
   );
 };
