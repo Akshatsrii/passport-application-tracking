@@ -150,3 +150,14 @@ export const BookAppointmentSchema = z.object({
   slotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Slot date must be in YYYY-MM-DD format"),
   slotTime: z.string().min(3, "Time slot is required"),
 });
+
+export const UpdatePoliceCaseSchema = z.object({
+  status: z.enum([
+    "INITIATED_SIMULATED",
+    "FIELD_VISIT_SCHEDULED_SIMULATED",
+    "CLEAR_SIMULATED",
+    "ADVERSE_FLAGGED_SIMULATED",
+  ]),
+  officerAssigned: z.string().min(2).optional(),
+  notes: z.string().optional(),
+});

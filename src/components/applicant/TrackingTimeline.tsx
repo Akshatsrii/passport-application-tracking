@@ -8,6 +8,7 @@ import {
   ChevronUp,
   History,
   ShieldCheck,
+  Copy,
 } from "lucide-react";
 import { ApplicationStatus, AuditLog, PassportApplication } from "@/types";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -93,6 +94,7 @@ const PRIMARY_STAGES: PrimaryStage[] = [
 export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application }) => {
   const [showActivity, setShowActivity] = useState(false);
   const [appLogs, setAppLogs] = useState<AuditLog[]>([]);
+  const [copiedTracking, setCopiedTracking] = useState(false);
   const currentStatus = application.status;
   const isRejected = currentStatus === "REJECTED";
 
@@ -156,7 +158,7 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
       {/* Dispatched Banner */}
       {application.trackingNumber && (
         <div className="mt-3 px-3.5 py-2.5 rounded-md bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <Truck className="w-4 h-4 text-emerald-700 shrink-0" />
             <div>
               <span className="font-medium text-emerald-950">
@@ -166,6 +168,18 @@ export const TrackingTimeline: React.FC<TrackingTimelineProps> = ({ application 
                 {application.trackingNumber}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(application.trackingNumber || "");
+                setCopiedTracking(true);
+                setTimeout(() => setCopiedTracking(false), 1800);
+              }}
+              className="px-2 py-0.5 rounded border border-emerald-300 bg-white hover:bg-emerald-100/70 text-[10px] font-medium text-emerald-800 inline-flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              {copiedTracking ? "Copied" : "Copy"}
+            </button>
           </div>
           <span className="text-[11px] text-emerald-800">Estimated delivery: 2–3 days</span>
         </div>

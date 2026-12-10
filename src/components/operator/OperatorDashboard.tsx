@@ -214,6 +214,43 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
     }
   };
 
+  const handleUpdatePoliceCase = async (
+    status:
+      | "FIELD_VISIT_SCHEDULED_SIMULATED"
+      | "CLEAR_SIMULATED"
+      | "ADVERSE_FLAGGED_SIMULATED"
+  ) => {
+    setIsProcessing(true);
+    try {
+      const res = await fetch(`/api/applications/${activeApp.id}/police-case`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-actor-role": "OPERATOR",
+          "x-actor-id": "op_402",
+        },
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error);
+
+      showToast({
+        type: status === "ADVERSE_FLAGGED_SIMULATED" ? "error" : "success",
+        title: "Police Case Updated",
+        description: `${activeApp.policeVerification?.caseId} marked ${status.replace(/_SIMULATED/g, "").replace(/_/g, " ")}.`,
+      });
+      onRefresh();
+    } catch (err: any) {
+      showToast({
+        type: "error",
+        title: "Police Case Update Failed",
+        description: err.message,
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const toggleDocChecked = (docId: string) => {
     if (checkedDocs.includes(docId)) {
       setCheckedDocs(checkedDocs.filter((id) => id !== docId));
@@ -712,6 +749,49 @@ export const OperatorDashboard: React.FC<OperatorDashboardProps> = ({
                   <span>Advance to Police Check</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
+              </div>
+            )}
+
+            {activeApp.policeVerification && (
+              <div className="mt-3 p-3.5 rounded-lg bg-teal-50/50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-semibold text-neutral-900 flex items-center gap-2 flex-wrap">
+                    <span>
+                      Police Case {activeApp.policeVerification.caseId} (
+                      {activeApp.policeVerification.policeStation})
+                    </span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-teal-200 text-teal-800">
+                      {activeApp.policeVerification.status.replace(/_SIMULATED/g, "")}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-neutral-600 mt-0.5">
+                    Assigned: {activeApp.policeVerification.officerAssigned} &middot;{" "}
+                    {activeApp.policeVerification.verificationMode.replace(/_/g, " ")}
+                  </div>
+                </div>
+
+                {activeApp.policeVerification.status !== "CLEAR_SIMULATED" && (
+                  <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                    {activeApp.policeVerification.status === "INITIATED_SIMULATED" && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdatePoliceCase("FIELD_VISIT_SCHEDULED_SIMULATED")}
+                        disabled={isProcessing}
+                        className="px-2.5 py-1.5 rounded-md border border-teal-300 bg-white hover:bg-teal-50 text-teal-900 text-[11px] font-medium"
+                      >
+                        Schedule Field Visit
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleUpdatePoliceCase("CLEAR_SIMULATED")}
+                      disabled={isProcessing}
+                      className="px-2.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-medium"
+                    >
+                      Mark Police Clear (Sim)
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

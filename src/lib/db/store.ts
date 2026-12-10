@@ -1312,6 +1312,76 @@ class MemoryStore implements IApplicationRepository {
     return app;
   }
 
+  updatePoliceCaseStatus(
+    id: string,
+    input: {
+      status:
+        | "INITIATED_SIMULATED"
+        | "FIELD_VISIT_SCHEDULED_SIMULATED"
+        | "CLEAR_SIMULATED"
+        | "ADVERSE_FLAGGED_SIMULATED";
+      officerAssigned?: string;
+      notes?: string;
+    },
+    actor: { actorRole: ActorRole; actorId: string; actorName: string }
+  ): PassportApplication {
+    const app = this.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+    if (!app.policeVerification) {
+      throw new IllegalTransitionError(
+        `Police verification case has not been initiated yet for ${id}.`
+      );
+    }
+
+    const prevCaseStatus = app.policeVerification.status;
+    const now = new Date().toISOString();
+    app.policeVerification = {
+      ...app.policeVerification,
+      status: input.status,
+      ...(input.officerAssigned ? { officerAssigned: input.officerAssigned } : {}),
+      updatedAt: now,
+    };
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: actor.actorRole,
+      actorId: actor.actorId,
+      actorName: actor.actorName,
+      action: "POLICE_CASE_STATUS_UPDATED_SIMULATED",
+      details: {
+        caseId: app.policeVerification.caseId,
+        policeStation: app.policeVerification.policeStation,
+        previousStatus: prevCaseStatus,
+        newStatus: input.status,
+        notes: input.notes,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    if (input.status === "CLEAR_SIMULATED" || input.status === "FIELD_VISIT_SCHEDULED_SIMULATED") {
+      this.createNotification({
+        applicationId: id,
+        channel: "SMS_SIMULATED",
+        recipient: app.profile.phone,
+        title:
+          input.status === "CLEAR_SIMULATED"
+            ? "Police Verification Cleared (Simulated)"
+            : "Police Field Visit Scheduled (Simulated)",
+        message:
+          input.status === "CLEAR_SIMULATED"
+            ? `${app.policeVerification.policeStation} submitted CLEAR report for ${id}.`
+            : `${app.policeVerification.officerAssigned} scheduled local address verification for ${id}.`,
+      });
+    }
+
+    this.data.applications[id] = app;
+    this.persist();
+    return app;
+  }
+
   // --- Audit Trail ---
   getAuditLogs(applicationId?: string): AuditLog[] {
     this.syncFromDisk();
