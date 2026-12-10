@@ -1272,6 +1272,46 @@ class MemoryStore implements IApplicationRepository {
     return { appointment, application: app };
   }
 
+  cancelAppointment(id: string): PassportApplication {
+    const app = this.getApplication(id);
+    if (!app) {
+      throw new NotFoundError(`Application ${id} not found.`);
+    }
+    if (!app.appointment || app.appointment.status === "CANCELLED") {
+      throw new IllegalTransitionError(`No active PSK appointment to cancel for ${id}.`);
+    }
+
+    const now = new Date().toISOString();
+    app.appointment.status = "CANCELLED";
+    app.appointment.updatedAt = now;
+    app.updatedAt = now;
+
+    this.appendAuditLog({
+      applicationId: id,
+      actorRole: "APPLICANT",
+      actorId: app.applicantId,
+      actorName: app.profile.fullName,
+      action: "PSK_APPOINTMENT_CANCELLED_SIMULATED",
+      details: {
+        tokenNumber: app.appointment.tokenNumber,
+        pskCenter: app.appointment.pskCenter,
+      },
+      ipAddress: "127.0.0.1",
+    });
+
+    this.createNotification({
+      applicationId: id,
+      channel: "IN_APP",
+      recipient: app.profile.email,
+      title: "PSK Slot Cancelled (Simulated)",
+      message: `PSK slot ${app.appointment.tokenNumber} has been cancelled. You may book a fresh slot anytime.`,
+    });
+
+    this.data.applications[id] = app;
+    this.persist();
+    return app;
+  }
+
   // --- Audit Trail ---
   getAuditLogs(applicationId?: string): AuditLog[] {
     this.syncFromDisk();

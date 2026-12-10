@@ -242,6 +242,33 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
     }
   };
 
+  const handleCancelSlot = async () => {
+    setProcessing(true);
+    try {
+      const res = await fetch(`/api/applications/${application.id}/appointment`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error);
+
+      showToast({
+        type: "info",
+        title: "PSK Slot Cancelled",
+        description: "Your appointment slot has been released.",
+      });
+      onCompleted();
+      onClose();
+    } catch (err: any) {
+      showToast({
+        type: "error",
+        title: "Cancellation Failed",
+        description: err.message,
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/45 backdrop-blur-xs p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-neutral-200 max-h-[92vh] flex flex-col">
@@ -507,21 +534,35 @@ export const PaymentAppointmentModal: React.FC<PaymentAppointmentModalProps> = (
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={processing || !selectedCenter}
-                className="px-4 py-2 bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium rounded-md disabled:opacity-50"
-              >
-                {processing ? "Booking..." : "Confirm Slot (Simulated)"}
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+              <div>
+                {application.appointment && application.appointment.status !== "CANCELLED" && (
+                  <button
+                    type="button"
+                    onClick={handleCancelSlot}
+                    disabled={processing}
+                    className="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-md"
+                  >
+                    Release Slot
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-md"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={processing || !selectedCenter}
+                  className="px-4 py-2 bg-[#132B47] hover:bg-[#1B3B61] text-white text-xs font-medium rounded-md disabled:opacity-50"
+                >
+                  {processing ? "Booking..." : "Confirm Slot (Simulated)"}
+                </button>
+              </div>
             </div>
           </form>
         )}

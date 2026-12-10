@@ -59,3 +59,21 @@ export const POST = withApiHandler<{ params: { id: string } }>(
     );
   }
 );
+
+export const DELETE = withApiHandler<{ params: { id: string } }>(
+  { routeName: "DELETE /api/applications/[id]/appointment", isMutation: true },
+  async (request, { params }) => {
+    const app = db.getApplication(params.id);
+    if (!app) {
+      throw new NotFoundError(`Application ${params.id} not found.`);
+    }
+    assertApplicationAccess(request, app);
+
+    const updated = db.cancelAppointment(params.id);
+    return NextResponse.json({
+      success: true,
+      message: "PSK appointment cancelled.",
+      data: { application: updated },
+    });
+  }
+);
