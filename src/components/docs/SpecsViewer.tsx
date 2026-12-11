@@ -151,27 +151,27 @@ export const SpecsViewer: React.FC = () => {
           {[
             {
               title: "1. State Machine (20%)",
-              desc: "10-state finite workflow in src/lib/state-machine/transitions.ts with role-based transition guards and error barriers.",
+              desc: "10-state finite workflow in src/lib/state-machine/transitions.ts with role-based guards, Police Case sub-stages, and draft or slot cancellation.",
             },
             {
               title: "2. Backend & APIs (20%)",
-              desc: "Next.js App Router REST endpoints with Zod validation, typed errors, Idempotency-Key replay, and sliding-window rate limiting.",
+              desc: "Next.js App Router REST endpoints with Zod validation, session auth, BOLA/IDOR ownership guards, Idempotency-Key replay, and rate limiting.",
             },
             {
               title: "3. Privacy & Audit (20%)",
-              desc: "HMAC-signed statutory consent artifacts, expiry enforcement, PII masking (XXXX-XXXX-8921), and sequential SHA-256 hash chaining.",
+              desc: "HMAC-signed statutory consent artifacts, PII-safe ARN lookup, Aadhaar masking (XXXX-XXXX-8921), and sequential SHA-256 hash chaining.",
             },
             {
-              title: "4. DigiLocker Adapter (15%)",
-              desc: "IDigiLockerAdapter contract via MockDigiLockerAdapter with OAuth consent, signature check, and fault injection.",
+              title: "4. DigiLocker & Payments (15%)",
+              desc: "Live MeriPehchaan DigiLocker PKCE + XML verification, Map & Police Jurisdiction lookup, and PhonePe PG v1 + dynamic UPI QR receipts.",
             },
             {
               title: "5. Frontend Experience (15%)",
-              desc: "Dual-persona Applicant Portal + Operator Desk, ARN slip, XML certificate viewer, and live status stepper.",
+              desc: "Citizen Portal & Operator Desk with 5-step readiness checklist, QR-verified ARN slip, Fee Receipt modal, and queue CSV export.",
             },
             {
               title: "6. Tests & Quality (10%)",
-              desc: "Automated Vitest suite covering state transitions, adapter contracts, PII masking, API idempotency, RBAC, and audit integrity.",
+              desc: "Automated Vitest suite (12 files, 53 tests) covering state transitions, auth & BOLA ownership, adapter contracts, PhonePe QR, and audit integrity.",
             },
           ].map((item) => (
             <div
